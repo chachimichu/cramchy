@@ -5,7 +5,7 @@ const source=fs.readFileSync(require.resolve('../app-base.js'),'utf8');
 function appFunction(name){const start=source.lastIndexOf('function '+name+'(');assert(start>=0);return source.slice(start,source.indexOf('\n}',start)+2);}
 const root={innerHTML:''};
 const ctx={state:{profile:{academicYear:'2026–2027',term:'Term 1'},courses:[],examData:{},archivedTerms:[]},
-  document:{getElementById:id=>id==='termManagerStatus'?root:null},escapeHtml:String,TERM_OPTIONS:['Term 1','Term 2','Term 3'],
+  document:{getElementById:id=>id==='termManagerStatus'?root:null,querySelectorAll:()=>[]},escapeHtml:String,TERM_OPTIONS:['Term 1','Term 2','Term 3'],
   STATE_SCHEMA_VERSION:2,APP_VERSION:'test',saveTimeout:null,setTimeout:()=>1,clearTimeout(){},renderHomeTaskSummary(){}};
 vm.createContext(ctx);
 for(const name of ['academicKey','profileAcademicYear','profileTerm','activeExamYear','activeExamTerm','dailyAcademicKey','emptyExamPeriod','emptyTermRecord','ensureTermRecord','coursesForTerm','coursesForCurrentTerm','dailyTermRecord','renderTermManager','renderCramchySettings','saveState'])vm.runInContext(appFunction(name),ctx);

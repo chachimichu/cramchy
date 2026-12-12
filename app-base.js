@@ -86,7 +86,7 @@ function freshState(){
     petDuoHidden: false,
     petDuoNap: false,
     chaowiPos: { xPct: 6, yPct: 80 },
-    profile: { name:'', academicYear:'2026–2027', term:'Term 1', motivation:'mixed', theme:'strawberry-matcha', fontSize:'default', onboarded:false },
+    profile: { name:'', academicYear:'2026–2027', term:'Term 1', motivation:'mixed', theme:'strawberry-matcha', fontSize:'default', avatar:'', onboarded:false },
     courses: [],
     gradebook: {},
     quickGwaRows: [
@@ -305,6 +305,7 @@ function sanitizeState(parsed){
       motivation: ['sweet','chaotic','strict','mixed'].includes(p.motivation) ? p.motivation : 'mixed',
       theme: ['strawberry-matcha','strawberry-milk','matcha-latte','lavender','mocha','blueberry-milk','dark-study'].includes(p.theme) ? p.theme : 'strawberry-matcha',
       fontSize: ['small','default','large'].includes(p.fontSize) ? p.fontSize : 'default',
+      avatar: typeof p.avatar === 'string' && p.avatar.length <= 180000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(p.avatar) ? p.avatar : '',
       onboarded: !!p.onboarded
     };
   }
@@ -1053,6 +1054,28 @@ function addTopic(){
 /* ===================== STUDY TIMER ===================== */
 let timerState=readStudyTimer();
 let timerIntervalId=null;
+let studyPlant=null,studyPlantBloomed=false,studyPlantFinishedBeforeMount=false;
+function mountStudyPlant(){
+  if(studyPlant)return;
+  const slot=document.getElementById('plantSlot');
+  if(!slot||!window.CramchyPlant)return;
+  studyPlant=window.CramchyPlant.mount(slot);
+  const remaining=CramchyStudyTimer.remaining(timerState,Date.now());
+  const totalSeconds=CramchyStudyTimer.phaseMinutes(timerState)*60;
+  const lastSessionFinished=!timerState.session&&!timerState.running&&Array.isArray(state.studyHistory)&&state.studyHistory.length>0;
+  const readyForFocus=timerState.phase==='focus'&&!timerState.session&&!timerState.running;
+  if(studyPlantFinishedBeforeMount||lastSessionFinished||readyForFocus||(timerState.phase==='focus'&&timerState.session&&remaining===0)){
+    studyPlantBloomed=true;
+    studyPlantFinishedBeforeMount=false;
+    studyPlant.bloom({silent:true});
+    return;
+  }
+  if(timerState.phase==='focus'&&timerState.session){
+    const elapsedSeconds=totalSeconds-remaining;
+    studyPlant.setProgress(elapsedSeconds/totalSeconds);
+  }
+  studyPlant.setRunning(Boolean(timerState.running));
+}
 function readStudyTimer(){
   try{return CramchyStudyTimer.clean(JSON.parse(localStorage.getItem(CramchyStudyTimer.KEY)||'null'));}
   catch(error){console.warn('Study timer could not be loaded.',error);return CramchyStudyTimer.fresh();}
@@ -1071,7 +1094,14 @@ function updateTimerDisplay(){
   const duration=CramchyStudyTimer.phaseMinutes(timerState)*60;
   const fraction=Math.max(0,Math.min(1,remaining/duration));
   const elapsed=1-fraction;
-  document.getElementById('timerRingProgress')?.setAttribute('stroke-dashoffset',String(fraction*100));
+  if(studyPlant){
+    if(timerState.phase==='focus'&&!studyPlantBloomed){
+      const elapsedSeconds=duration-remaining;
+      studyPlant.setProgress(elapsedSeconds/duration);
+    }
+    studyPlant.setRunning(Boolean(timerState.running));
+  }
+  document.getElementById('timerRingProgress')?.setAttribute('stroke-dashoffset',String(elapsed*100));
   const dial=document.getElementById('timerDial');
   const tickGroup=document.getElementById('timerDialTicks');
   if(tickGroup&&!tickGroup.childElementCount){
@@ -1095,8 +1125,6 @@ function updateTimerDisplay(){
     dial.style.setProperty('--focus-turn',String(elapsed*360)+'deg');
     dial.style.setProperty('--focus-growth',String(elapsed));
     dial.dataset.focusStage=sceneStage;
-    const deskScene=dial.nextElementSibling;
-    if(deskScene&&deskScene.classList.contains('timer-desk-scene'))deskScene.style.setProperty('--focus-growth',String(elapsed));
     dial.dataset.running=String(Boolean(timerState.running));
     dial.dataset.phase=timerState.phase;
     const caption=document.getElementById('timerSceneCaption');
@@ -1157,6 +1185,8 @@ function tickStudyTimer(){
       if(typeof cloudLoading!=='undefined'&&cloudLoading){updateTimerDisplay();return;}
       const nextTimer=timerState.mode==='pomodoro'?timerAfterPomodoroFocus(timerState):CramchyStudyTimer.reset(timerState);
       if(!logStudySession(timerState.session,nextTimer))return;
+      if(studyPlant&&!studyPlantBloomed){studyPlant.bloom();studyPlantBloomed=true;}
+      else if(!studyPlant)studyPlantFinishedBeforeMount=true;
       clearInterval(timerIntervalId);timerIntervalId=null;
       showToast(timerState.mode==='pomodoro'?'focus round complete · break time':'study session complete ✧');
       chaowiReact('complete');
@@ -1190,12 +1220,17 @@ document.querySelectorAll('[data-mins]').forEach(btn=>btn.addEventListener('clic
 }));
 document.getElementById('timerStartBtn').addEventListener('click',()=>{
   if(timerState.running)return;
+  const startingNewFocus=timerState.phase==='focus'&&!timerState.session;
   const course=(state.courses||[]).find(c=>`course-${c.id}`===timerState.subject);
   const next=CramchyStudyTimer.start(timerState,Date.now(),{
     id:cryptoId(),subjectName:course?.name||(timerState.subject==='general'?'General Study':examSubjectNameById(timerState.subject)),
     academicKey:state.examPeriod?activeAcademicKey():dailyAcademicKey(),period:state.examPeriod||''
   });
   if(!persistStudyTimer(next))return;
+  if(studyPlant){
+    if(startingNewFocus){studyPlant.reset();studyPlantBloomed=false;studyPlant.setProgress(0);}
+    studyPlant.setRunning(true);
+  }
   chaowiReact('start');runStudyTimer();tickStudyTimer();
 });
 document.getElementById('timerPauseBtn').addEventListener('click',()=>{
@@ -1206,6 +1241,7 @@ document.getElementById('timerPauseBtn').addEventListener('click',()=>{
 });
 document.getElementById('timerResetBtn').addEventListener('click',()=>{
   if(!persistStudyTimer(CramchyStudyTimer.reset(timerState)))return;
+  if(studyPlant){studyPlant.bloom({silent:true});studyPlantBloomed=true;}
   clearInterval(timerIntervalId);timerIntervalId=null;renderTimerTab();
 });
 document.getElementById('timerSkipBreakBtn').addEventListener('click',()=>{
@@ -1991,6 +2027,10 @@ function renderCramchySettings(){
   if(name)name.value=state.profile.name||'';if(yr)yr.value=state.profile.academicYear||'';
   if(term){if(!Array.from(term.options).some(o=>o.value===state.profile.term)){const o=document.createElement('option');o.value=o.textContent=state.profile.term;term.appendChild(o);}term.value=state.profile.term;}
   if(mot)mot.value=state.profile.motivation||'mixed';
+  const avatarPreview=document.getElementById('profileAvatarPreview');
+  if(avatarPreview){avatarPreview.src=state.profile.avatar||'assets/home-girl-cat-smile.png';avatarPreview.alt=state.profile.avatar?'Your profile photo':'Default Cramchy illustration';}
+  const resetAvatar=document.getElementById('resetProfileAvatarBtn');
+  if(resetAvatar)resetAvatar.disabled=!state.profile.avatar;
   const picker=document.getElementById('settingsThemePicker');
   if(picker){picker.innerHTML=themePickerMarkup(state.profile.theme);picker.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>setThemeChoice(b.dataset.themeChoice,picker)));}
   const fontSize=state.profile.fontSize||'default';
@@ -2000,7 +2040,7 @@ function renderCramchyTasks(){
   if(typeof window!=='undefined'&&window.CramchyTasksWorkspace){window.CramchyTasksWorkspace.render();return;}
   const wrap=document.getElementById('cramchyTaskList');if(!wrap)return;
   if(!state.missions.length){wrap.innerHTML=`<div class="shell-empty"><div class="big">nothing here yet</div><p>Add a task below, then use edit to set its due date. Dated tasks appear in Planner automatically.</p></div>`;return;}
-  wrap.innerHTML=state.missions.map(m=>`<div class="mission-row"><input type="checkbox" data-cramchy-task-check="${escapeAttr(m.id)}" ${m.done?'checked':''}><span style="flex:1;${m.done?'text-decoration:line-through;opacity:.6;':''}">${escapeHtml(m.text)}</span><span class="shared-task-meta">${m.date?escapeHtml(window.CramchySharedTasks?.dateLabel(m.date)||m.date):'no due date'}${m.course?' · '+escapeHtml(m.course):''}</span><button type="button" class="shared-task-edit" data-task-edit="${escapeAttr(m.id)}">edit</button><button class="icon-btn" data-cramchy-task-delete="${escapeAttr(m.id)}" aria-label="Delete">×</button></div>`).join('');
+  wrap.innerHTML=state.missions.map(m=>`<div class="mission-row"><input type="checkbox" data-cramchy-task-check="${escapeAttr(m.id)}" ${m.done?'checked':''}><span style="flex:1;${m.done?'text-decoration:line-through;opacity:.6;':''}">${escapeHtml(m.text)}</span><span class="shared-task-meta">${m.date?escapeHtml((typeof window!=='undefined'&&window.CramchySharedTasks?.dateLabel(m.date))||m.date):'no due date'}${m.course?' · '+escapeHtml(m.course):''}</span><button type="button" class="shared-task-edit" data-task-edit="${escapeAttr(m.id)}">edit</button><button class="icon-btn" data-cramchy-task-delete="${escapeAttr(m.id)}" aria-label="Delete">×</button></div>`).join('');
   wrap.querySelectorAll('[data-task-edit]').forEach(el=>el.addEventListener('click',()=>window.CramchyPlannerTasks?.edit(el.dataset.taskEdit)));
   wrap.querySelectorAll('[data-cramchy-task-check]').forEach(el=>el.addEventListener('change',()=>{const item=state.missions.find(m=>m.id===el.dataset.cramchyTaskCheck);if(item)item.done=el.checked;saveState();renderCramchyTasks();renderDashboard();if(el.checked&&chaowiApi)chaowiApi.react('topic');}));
   wrap.querySelectorAll('[data-cramchy-task-delete]').forEach(el=>el.addEventListener('click',()=>{state.missions=state.missions.filter(m=>m.id!==el.dataset.cramchyTaskDelete);saveState();renderCramchyTasks();renderDashboard();}));
@@ -2052,12 +2092,69 @@ function openCramchyOnboarding(){
     const motivation=overlay.querySelector('input[name="onboardMotivation"]:checked')?.value||'mixed';
     const button=overlay.querySelector('#startCramchyBtn');
     button.disabled=true;button.textContent='opening your study space…';
-    state.profile={name:name.slice(0,40),academicYear:year+'–'+(year+1),term,motivation,theme:selected,fontSize:state.profile?.fontSize||'default',onboarded:true};
+    state.profile={name:name.slice(0,40),academicYear:year+'–'+(year+1),term,motivation,theme:selected,fontSize:state.profile?.fontSize||'default',avatar:state.profile?.avatar||'',onboarded:true};
     saveState();applyCramchyPersonalization();overlay.remove();renderAll();showToast('welcome to cramchy, '+name.toLowerCase(),{longer:true});
   });
 }
 function initCramchyShell(){
   applyCramchyPersonalization();
+  document.getElementById('chooseProfileAvatarBtn')?.addEventListener('click',()=>document.getElementById('profileAvatarInput')?.click());
+  document.getElementById('profileAvatarInput')?.addEventListener('change',async event=>{
+    const input=event.currentTarget,file=input.files?.[0];
+    if(!file)return;
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)){
+      showToast('choose a JPG, PNG, or WebP photo');
+      input.value='';
+      return;
+    }
+    if(file.size>8*1024*1024){
+      showToast('that photo is too large — choose one under 8 MB');
+      input.value='';
+      return;
+    }
+    input.disabled=true;
+    try{
+      const objectUrl=URL.createObjectURL(file);
+      let image;
+      try{
+        image=await new Promise((resolve,reject)=>{
+          const loaded=new Image();
+          loaded.onload=()=>resolve(loaded);
+          loaded.onerror=()=>reject(new Error('Could not read that photo.'));
+          loaded.src=objectUrl;
+        });
+      }finally{URL.revokeObjectURL(objectUrl);}
+      const canvas=document.createElement('canvas'),size=320;
+      canvas.width=size;canvas.height=size;
+      const context=canvas.getContext('2d');
+      if(!context)throw new Error('Photo editing is not available in this browser.');
+      const crop=Math.min(image.naturalWidth,image.naturalHeight);
+      context.fillStyle='#fff';
+      context.fillRect(0,0,size,size);
+      context.drawImage(image,(image.naturalWidth-crop)/2,(image.naturalHeight-crop)/2,crop,crop,0,0,size,size);
+      const avatar=canvas.toDataURL('image/jpeg',0.78);
+      if(avatar.length>180000)throw new Error('Could not resize that photo enough. Try a different image.');
+      state.profile.avatar=avatar;
+      saveState();
+      renderCramchySettings();
+      window.dispatchEvent(new CustomEvent('cramchy:profile-avatar-changed'));
+      showToast('profile photo updated');
+    }catch(error){
+      console.error('Profile photo update failed.',error);
+      showToast(error.message||'could not update that photo');
+    }finally{
+      input.disabled=false;
+      input.value='';
+    }
+  });
+  document.getElementById('resetProfileAvatarBtn')?.addEventListener('click',()=>{
+    if(!state.profile.avatar)return;
+    state.profile.avatar='';
+    saveState();
+    renderCramchySettings();
+    window.dispatchEvent(new CustomEvent('cramchy:profile-avatar-changed'));
+    showToast('default Cramchy illustration restored');
+  });
   document.getElementById('fontSizeOptions')?.addEventListener('click',event=>{
     const button=event.target.closest('[data-font-size-choice]');
     if(!button||!['small','default','large'].includes(button.dataset.fontSizeChoice))return;
@@ -2247,8 +2344,14 @@ function renderDailyTasks(){
   const wrap=document.getElementById('dailyTaskList'); if(!wrap) return;
   const allTasks=(state.missions||[]).filter(Boolean);
   const tasks=allTasks.filter(task=>!task.done).sort((a,b)=>{
-    const dateA=a.date||'9999-12-31',dateB=b.date||'9999-12-31';
-    return dateA.localeCompare(dateB)||(a.start||'99:99').localeCompare(b.start||'99:99');
+    const dateA=typeof a.date==='string'?a.date:'';
+    const dateB=typeof b.date==='string'?b.date:'';
+    if(dateA!==dateB){
+      if(!dateA)return 1;
+      if(!dateB)return -1;
+      return dateA.localeCompare(dateB);
+    }
+    return String(a.start||'99:99').localeCompare(String(b.start||'99:99'));
   }).slice(0,5);
   if(!tasks.length){
     const title=allTasks.length?'all caught up!':'nothing due here';
@@ -2258,7 +2361,7 @@ function renderDailyTasks(){
   }
   const nowDate=new Date(),todayIso=String(nowDate.getFullYear())+'-'+String(nowDate.getMonth()+1).padStart(2,'0')+'-'+String(nowDate.getDate()).padStart(2,'0');
   wrap.innerHTML=tasks.map(m=>{
-    const dateLabel=m.date?(window.CramchySharedTasks?.dateLabel(m.date)||m.date):'';
+    const dateLabel=m.date?((typeof window!=='undefined'&&window.CramchySharedTasks?.dateLabel(m.date))||m.date):'';
     const dueLabel=dateLabel?(m.date<todayIso?'overdue · ':m.date===todayIso?'today · ':'')+dateLabel:'';
     return `<label class="daily-task-row ${m.done?'done':''}">
     <input type="checkbox" data-daily-task="${escapeAttr(m.id)}" ${m.done?'checked':''}>
@@ -3373,6 +3476,7 @@ function renderSubjectDetail(){
 
 function renderTimerTab(){
   const sel=document.getElementById('timerSubjectSelect');if(!sel)return;
+  mountStudyPlant();
   const catalog=state.examPeriod?examSubjectCatalog():coursesForCurrentTerm().map(c=>({id:`course-${c.id}`,name:c.name}));
   const choices=catalog.length?catalog:[{id:'general',name:'General Study'}];
   if(!choices.some(x=>x.id===timerState.subject)){
@@ -3408,19 +3512,43 @@ function studyHistorySubjectName(h){
   const [year,term]=(h.academicKey||activeAcademicKey()).split('::');
   return examSubjectNameById(h.subject,year||activeExamYear(),term||activeExamTerm());
 }
+let studyHistoryExpanded=false;
 function renderHistory(){
   const list=document.getElementById('historyList');if(!list)return;
-  const totalMins=state.studyHistory.reduce((sum,h)=>sum+h.minutes,0);
+  const history=state.studyHistory||[];
+  const totalMins=history.reduce((sum,h)=>sum+(Number(h.minutes)||0),0);
   const hrs=Math.floor(totalMins/60),mins=totalMins%60;
-  document.getElementById('totalFocusTime').textContent=hrs>0?`${hrs}h ${mins}m`:`${mins}m`;
-  if(!state.studyHistory.length){list.innerHTML='<div class="empty-state">No sessions logged yet.</div>';return;}
-  list.innerHTML='';
-  state.studyHistory.slice(0,25).forEach(h=>{
-    const d=new Date(h.timestamp),dateStr=d.toLocaleDateString('en-US',{month:'short',day:'numeric'}),timeStr=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
-    const row=document.createElement('div');row.className='history-item';
-    row.innerHTML=`<div><div class="subj">${escapeHtml(studyHistorySubjectName(h))}</div><div class="when">${dateStr} • ${timeStr}${h.period?` • ${h.period}`:''}</div></div><div class="mins">${h.minutes}m</div>`;
-    list.appendChild(row);
-  });
+  const total=document.getElementById('totalFocusTime');
+  if(total)total.textContent=hrs>0?`${hrs}h ${mins}m`:`${mins}m`;
+  const count=document.getElementById('studyHistoryCount');
+  if(count)count.textContent=`${history.length} session${history.length===1?'':'s'}`;
+  const toggle=document.getElementById('historyToggleBtn');
+  const card=document.getElementById('studyHistoryCard');
+  if(!history.length){
+    list.innerHTML='<div class="study-history-empty">No sessions logged yet. Your focused time will show up here.</div>';
+    studyHistoryExpanded=false;
+  }else{
+    const limit=studyHistoryExpanded?history.length:Math.min(4,history.length);
+    list.innerHTML=history.slice(0,limit).map(h=>{
+      const d=new Date(h.timestamp);
+      const dateStr=d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+      const timeStr=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+      return `<div class="history-item"><div><div class="subj">${escapeHtml(studyHistorySubjectName(h))}</div><div class="when">${dateStr} · ${timeStr}${h.period?` · ${escapeHtml(h.period)}`:''}</div></div><div class="mins">${Number(h.minutes)||0}m</div></div>`;
+    }).join('');
+  }
+  if(card)card.classList.toggle('is-expanded',studyHistoryExpanded);
+  if(toggle){
+    toggle.hidden=history.length<=4;
+    toggle.textContent=studyHistoryExpanded?'show less':`show all ${history.length} sessions`;
+    toggle.setAttribute('aria-expanded',String(studyHistoryExpanded));
+    if(toggle.dataset.bound!=='1'){
+      toggle.dataset.bound='1';
+      toggle.addEventListener('click',()=>{
+        studyHistoryExpanded=!studyHistoryExpanded;
+        renderHistory();
+      });
+    }
+  }
 }
 
 function renderDailyCountdown(){

@@ -36,8 +36,32 @@ body.exam-mode-active .exam-toolbar{max-width:1180px}
 }
 
 @media(min-width:721px) and (max-width:980px){
-  body.exam-mode-active .exam-nav-set{max-width:calc(100% - 150px)}
+  body.exam-mode-active .exam-nav-set{
+    left:12px;right:92px;max-width:none;width:auto;
+    transform:translateY(-50%);justify-content:space-between;gap:2px;
+  }
   body.exam-mode-active nav.topnav>.brand,
   body.exam-mode-active nav.topnav>#saveIndicator{display:none!important}
   body.exam-mode-active nav.topnav>#cloudBtn{right:8px}
+}
+
+@media(min-width:981px) and (max-width:1180px){
+  body.exam-mode-active .exam-nav-set{
+    left:140px;right:92px;max-width:none;width:auto;
+    transform:translateY(-50%);justify-content:space-between;gap:2px;
+  }
+  body.exam-mode-active nav.topnav>#saveIndicator{display:none!important}
+}
+
+@media(min-width:721px) and (max-width:1180px){
+  body.exam-mode-active .exam-nav-set .navbtn{
+    flex:1 1 0;min-width:0;max-width:none;
+    gap:4px;padding:6px 4px!important;
+    min-height:44px;
+    font-size:.72rem!important;
+    line-height:1.05;white-space:normal!important;
+  }
+  body.exam-mode-active .exam-nav-set .nav-icon{
+    width:15px;height:15px;flex-basis:15px;
+  }
 }

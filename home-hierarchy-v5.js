@@ -3,6 +3,16 @@
 
   function $(s,r=document){return r.querySelector(s);}
 
+  function applyProfileAvatar(){
+    const image=$('.cramchy-home-illustration');
+    if(!image)return;
+    const avatar=window.CramchyCourseBridge?.state?.profile?.avatar||'';
+    image.src=avatar||HOME_ILLUSTRATION;
+    image.alt=avatar?'Your profile photo':'';
+    image.classList.toggle('has-profile-photo',!!avatar);
+    $('.cramchy-home-logo-zone')?.classList.toggle('has-profile-photo',!!avatar);
+  }
+
   function buildHomeHero(){
     const home=$('#view-dashboard .daily-home');
     if(!home)return false;
@@ -42,11 +52,13 @@
     if(legacyHero)legacyHero.remove();
     if(legacyDailyHero)legacyDailyHero.remove();
 
+    applyProfileAvatar();
     document.body.classList.add('cramchy-home-enhanced');
     return true;
   }
 
   function init(){
+    window.addEventListener('cramchy:profile-avatar-changed',applyProfileAvatar);
     if(buildHomeHero())return;
     let tries=0;
     const retry=()=>{
