@@ -1062,7 +1062,8 @@ function mountStudyPlant(){
   const remaining=CramchyStudyTimer.remaining(timerState,Date.now());
   const totalSeconds=CramchyStudyTimer.phaseMinutes(timerState)*60;
   const lastSessionFinished=!timerState.session&&!timerState.running&&Array.isArray(state.studyHistory)&&state.studyHistory.length>0;
-  if(studyPlantFinishedBeforeMount||lastSessionFinished||(timerState.phase==='focus'&&timerState.session&&remaining===0)){
+  const readyForFocus=timerState.phase==='focus'&&!timerState.session&&!timerState.running;
+  if(studyPlantFinishedBeforeMount||lastSessionFinished||readyForFocus||(timerState.phase==='focus'&&timerState.session&&remaining===0)){
     studyPlantBloomed=true;
     studyPlantFinishedBeforeMount=false;
     studyPlant.bloom({silent:true});
@@ -1239,7 +1240,7 @@ document.getElementById('timerPauseBtn').addEventListener('click',()=>{
 });
 document.getElementById('timerResetBtn').addEventListener('click',()=>{
   if(!persistStudyTimer(CramchyStudyTimer.reset(timerState)))return;
-  if(studyPlant){studyPlant.reset();studyPlantBloomed=false;studyPlant.setProgress(0);studyPlant.setRunning(false);}
+  if(studyPlant){studyPlant.bloom({silent:true});studyPlantBloomed=true;}
   clearInterval(timerIntervalId);timerIntervalId=null;renderTimerTab();
 });
 document.getElementById('timerSkipBreakBtn').addEventListener('click',()=>{
