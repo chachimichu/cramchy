@@ -9,7 +9,7 @@ const plain=value=>JSON.parse(JSON.stringify(value));
 const clock={value:100000};
 const values=new Map();
 class Element{
-  constructor(){this.handlers={};this.textWrites=0;this.textContent='';this.disabled=false;this.innerHTML='';this.attributes={};}
+  constructor(){this.handlers={};this.textWrites=0;this.textContent='';this.disabled=false;this.innerHTML='';this.attributes={};this.styles={};this.style={setProperty:(name,value)=>{this.styles[name]=value;}};}
   get textContent(){return this._textContent;}
   set textContent(value){this._textContent=value;this.textWrites++;}
   setAttribute(name,value){this.attributes[name]=value;}
