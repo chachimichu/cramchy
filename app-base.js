@@ -2040,7 +2040,7 @@ function renderCramchyTasks(){
   if(typeof window!=='undefined'&&window.CramchyTasksWorkspace){window.CramchyTasksWorkspace.render();return;}
   const wrap=document.getElementById('cramchyTaskList');if(!wrap)return;
   if(!state.missions.length){wrap.innerHTML=`<div class="shell-empty"><div class="big">nothing here yet</div><p>Add a task below, then use edit to set its due date. Dated tasks appear in Planner automatically.</p></div>`;return;}
-  wrap.innerHTML=state.missions.map(m=>`<div class="mission-row"><input type="checkbox" data-cramchy-task-check="${escapeAttr(m.id)}" ${m.done?'checked':''}><span style="flex:1;${m.done?'text-decoration:line-through;opacity:.6;':''}">${escapeHtml(m.text)}</span><span class="shared-task-meta">${m.date?escapeHtml(window.CramchySharedTasks?.dateLabel(m.date)||m.date):'no due date'}${m.course?' · '+escapeHtml(m.course):''}</span><button type="button" class="shared-task-edit" data-task-edit="${escapeAttr(m.id)}">edit</button><button class="icon-btn" data-cramchy-task-delete="${escapeAttr(m.id)}" aria-label="Delete">×</button></div>`).join('');
+  wrap.innerHTML=state.missions.map(m=>`<div class="mission-row"><input type="checkbox" data-cramchy-task-check="${escapeAttr(m.id)}" ${m.done?'checked':''}><span style="flex:1;${m.done?'text-decoration:line-through;opacity:.6;':''}">${escapeHtml(m.text)}</span><span class="shared-task-meta">${m.date?escapeHtml((typeof window!=='undefined'&&window.CramchySharedTasks?.dateLabel(m.date))||m.date):'no due date'}${m.course?' · '+escapeHtml(m.course):''}</span><button type="button" class="shared-task-edit" data-task-edit="${escapeAttr(m.id)}">edit</button><button class="icon-btn" data-cramchy-task-delete="${escapeAttr(m.id)}" aria-label="Delete">×</button></div>`).join('');
   wrap.querySelectorAll('[data-task-edit]').forEach(el=>el.addEventListener('click',()=>window.CramchyPlannerTasks?.edit(el.dataset.taskEdit)));
   wrap.querySelectorAll('[data-cramchy-task-check]').forEach(el=>el.addEventListener('change',()=>{const item=state.missions.find(m=>m.id===el.dataset.cramchyTaskCheck);if(item)item.done=el.checked;saveState();renderCramchyTasks();renderDashboard();if(el.checked&&chaowiApi)chaowiApi.react('topic');}));
   wrap.querySelectorAll('[data-cramchy-task-delete]').forEach(el=>el.addEventListener('click',()=>{state.missions=state.missions.filter(m=>m.id!==el.dataset.cramchyTaskDelete);saveState();renderCramchyTasks();renderDashboard();}));
@@ -2361,7 +2361,7 @@ function renderDailyTasks(){
   }
   const nowDate=new Date(),todayIso=String(nowDate.getFullYear())+'-'+String(nowDate.getMonth()+1).padStart(2,'0')+'-'+String(nowDate.getDate()).padStart(2,'0');
   wrap.innerHTML=tasks.map(m=>{
-    const dateLabel=m.date?(window.CramchySharedTasks?.dateLabel(m.date)||m.date):'';
+    const dateLabel=m.date?((typeof window!=='undefined'&&window.CramchySharedTasks?.dateLabel(m.date))||m.date):'';
     const dueLabel=dateLabel?(m.date<todayIso?'overdue · ':m.date===todayIso?'today · ':'')+dateLabel:'';
     return `<label class="daily-task-row ${m.done?'done':''}">
     <input type="checkbox" data-daily-task="${escapeAttr(m.id)}" ${m.done?'checked':''}>
