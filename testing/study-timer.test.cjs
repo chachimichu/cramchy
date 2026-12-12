@@ -87,7 +87,7 @@ assert.equal(record.academicKey,'2026–2027::Term 1');assert.equal(record.perio
 assert.equal(app.snapshot().running,false);assert.equal(app.snapshot().session,null);
 app.tick();app=boot();app.tick();assert.equal(app.ctx.state.studyHistory.length,1);
 assert.equal(app.ctx.studyHistorySubjectName(record),'Psychology');
-Object.assign(app.ctx,{SUBJECT_ORDER:['legacy'],SUBJECT_NAME:{legacy:'Legacy'},APP_VERSION:'test',STATE_SCHEMA_VERSION:2});
+Object.assign(app.ctx,{SUBJECT_ORDER:['legacy'],SUBJECT_NAME:{legacy:'Legacy'},DEFAULT_GRADE_CATEGORIES:{ww:'Written Works & Quizzes',pt:'Enabling Activities',attendance:'Attendance',exam:'Major Exam'},APP_VERSION:'test',STATE_SCHEMA_VERSION:2});
 vm.runInContext(['freshSubject','freshState','sanitizeAttachments','sanitizeState'].map(appFunction).join('\n'),app.ctx);
 const sanitized=app.ctx.sanitizeState(app.ctx.state);
 assert.equal(sanitized.studyHistory[0].sessionId,record.sessionId);

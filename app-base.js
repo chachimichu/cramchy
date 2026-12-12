@@ -10,6 +10,12 @@ const EXAMS = [
   {id:'field', name:'Field Methods in Psychology', start:'2026-09-05T16:00:00+08:00', end:'2026-09-05T18:00:00+08:00', room:'609'}
 ];
 const SUBJECT_ORDER = ['anatomy','edtech','teaching','cogpsych','field'];
+const DEFAULT_GRADE_CATEGORIES = Object.freeze({
+  ww:'Written Works & Quizzes',
+  pt:'Enabling Activities',
+  attendance:'Attendance',
+  exam:'Major Exam'
+});
 const SUBJECT_NAME = {};
 EXAMS.forEach(e => SUBJECT_NAME[e.id] = e.name);
 const EXAM_BY_ID = {};
@@ -86,7 +92,7 @@ function freshState(){
     petDuoHidden: false,
     petDuoNap: false,
     chaowiPos: { xPct: 6, yPct: 80 },
-    profile: { name:'', academicYear:'2026–2027', term:'Term 1', motivation:'mixed', theme:'strawberry-matcha', fontSize:'default', avatar:'', onboarded:false },
+    profile: { name:'', academicYear:'2026–2027', term:'Term 1', motivation:'mixed', theme:'strawberry-milk', fontSize:'default', avatar:'', onboarded:false },
     courses: [],
     gradebook: {},
     quickGwaRows: [
@@ -303,7 +309,7 @@ function sanitizeState(parsed){
       academicYear: typeof p.academicYear === 'string' ? p.academicYear.slice(0,30) : '2026–2027',
       term: typeof p.term === 'string' ? p.term.slice(0,30) : 'Term 1',
       motivation: ['sweet','chaotic','strict','mixed'].includes(p.motivation) ? p.motivation : 'mixed',
-      theme: ['strawberry-matcha','strawberry-milk','matcha-latte','lavender','mocha','blueberry-milk','dark-study'].includes(p.theme) ? p.theme : 'strawberry-matcha',
+      theme: ['strawberry-matcha','strawberry-milk','matcha-latte','lavender','mocha','blueberry-milk','dark-study'].includes(p.theme) ? p.theme : 'strawberry-milk',
       fontSize: ['small','default','large'].includes(p.fontSize) ? p.fontSize : 'default',
       avatar: typeof p.avatar === 'string' && p.avatar.length <= 180000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(p.avatar) ? p.avatar : '',
       onboarded: !!p.onboarded
@@ -329,6 +335,10 @@ function sanitizeState(parsed){
         end:typeof s.end==='string'?s.end.slice(0,8):'',
         room:typeof s.room==='string'?s.room.slice(0,50):''
       })):[],
+      gradingCategoryNames:Object.fromEntries(Object.entries(DEFAULT_GRADE_CATEGORIES).map(([key,label])=>{
+        const name=c.gradingCategoryNames?.[key];
+        return [key,typeof name==='string'&&name.trim()?name.trim().slice(0,40):label];
+      })),
       gradingScheme:(c.gradingScheme&&typeof c.gradingScheme==='object')?{
         ww:Number.isFinite(+c.gradingScheme.ww)?+c.gradingScheme.ww:30,
         pt:Number.isFinite(+c.gradingScheme.pt)?+c.gradingScheme.pt:20,
@@ -1987,15 +1997,15 @@ function escapeAttr(str){ return escapeHtml(str); }
 
 /* ===================== CRAMCHY SHELL + PROFILE ===================== */
 const CRAMCHY_THEMES=[
-{id:'strawberry-matcha',label:'Strawberry Matcha',colors:['#ffb6c9','#a8c69f']},
 {id:'strawberry-milk',label:'Strawberry Milk',colors:['#f49ab4','#fff2f7']},
+{id:'strawberry-matcha',label:'Strawberry Matcha',colors:['#ffb6c9','#a8c69f']},
 {id:'matcha-latte',label:'Matcha Latte',colors:['#9eb790','#f3e8ce']},
 {id:'lavender',label:'Lavender',colors:['#b494d6','#e6edf8']},
 {id:'mocha',label:'Mocha',colors:['#a96f51','#ead7c8']},
 {id:'blueberry-milk',label:'Blueberry Milk',colors:['#708fc0','#dce8f7']},
 {id:'dark-study',label:'Dark Study',colors:['#352833','#8ba181']}];
 
-function themeIllustration(id){const key=CRAMCHY_THEMES.some(t=>t.id===id)?id:'strawberry-matcha';return `assets/theme-icons/${key}.svg`;}
+function themeIllustration(id){const key=CRAMCHY_THEMES.some(t=>t.id===id)?id:'strawberry-milk';return `assets/theme-icons/${key}.svg`;}
 
 function cramchyName(){const n=state?.profile?.name?.trim();return n||'girl';}
 function getCramchyGreeting(){
@@ -2005,7 +2015,7 @@ function getCramchyGreeting(){
   return `${greeting}, ${name} · ${term} · ${endings[style]||endings.mixed}`;
 }
 function applyCramchyPersonalization(){
-  document.body.dataset.theme=state?.profile?.theme||'strawberry-matcha';
+  document.body.dataset.theme=state?.profile?.theme||'strawberry-milk';
   document.documentElement.dataset.cramchyFontSize=['small','default','large'].includes(state?.profile?.fontSize)?state.profile.fontSize:'default';
   const g=document.getElementById('cramchyGreeting');if(g)g.textContent=getCramchyGreeting();
 }
@@ -2051,7 +2061,7 @@ function addCramchyQuickTask(){
 }
 function openCramchyOnboarding(){
   if(document.getElementById('cramchyOnboard'))return;
-  const initialTheme=state.profile?.theme||'strawberry-matcha';
+  const initialTheme=state.profile?.theme||'strawberry-milk';
   const yearMatch=String(state.profile?.academicYear||'2026–2027').match(/(19|20)\d{2}/);
   let year=Number(yearMatch?.[0]||2026),selected=initialTheme;
   const overlay=document.createElement('div');overlay.id='cramchyOnboard';overlay.className='cramchy-onboard';
@@ -2442,13 +2452,20 @@ function initDailyHome(){
 /* ===================== COURSES v2 + GRADEBOOK ===================== */
 const COURSE_COLORS={"pink":'#e98aa7',"matcha":'#91aa78',"lavender":'#9b82c7',"blue":'#779cca',"peach":'#d99678',"rose":'#c96f83',"butter":'#f5d67a',"sherbet":'#c9e58a',"mint":'#8ed6b4',"seafoam":'#7fcfcb',"sky":'#8ec9ee',"periwinkle":'#a5b4f2',"orchid":'#d9a6e6',"mauve":'#c9a0b4',"coral":'#f7a399',"apricot":'#f7be8c',"milk tea":'#c8a98b',"storm":'#9fb1c7'};
 const DAY_NAMES=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const GRADE_CATEGORIES={ww:'Written Works & Quizzes',pt:'Enabling Activities',attendance:'Attendance',exam:'Major Exam'};
+const GRADE_CATEGORIES=DEFAULT_GRADE_CATEGORIES;
 let selectedGradeCourseId=null;
 let selectedGradePeriod='midterms';
 
 function courseScheme(course){
   const s=course?.gradingScheme||{};
   return {ww:Number(s.ww??30),pt:Number(s.pt??20),attendance:Number(s.attendance??10),exam:Number(s.exam??40)};
+}
+function courseCategoryNames(course){
+  const saved=course?.gradingCategoryNames||{};
+  return Object.fromEntries(Object.entries(GRADE_CATEGORIES).map(([key,label])=>{
+    const name=typeof saved[key]==='string'?saved[key].trim().slice(0,40):'';
+    return [key,name||label];
+  }));
 }
 function normalizeCourseSchedules(course){
   if(Array.isArray(course?.schedules)&&course.schedules.length) return course.schedules;
@@ -2536,10 +2553,12 @@ function renderDynamicCourses(){
     const schedules=normalizeCourseSchedules(c),accent=COURSE_COLORS[c.color]||COURSE_COLORS.pink;
     const activeDays=new Set(schedules.map(s=>s.day).filter(Boolean));
     const daysLabel=dayInfo.filter(([name])=>activeDays.has(name)).map(([,short])=>short).join(', ');
-    const scheme=courseScheme(c),weights=[['Written & quizzes',scheme.ww],['Enabling activities',scheme.pt],['Attendance',scheme.attendance],['Major exam',scheme.exam]];
+    const categoryNames=courseCategoryNames(c),scheme=courseScheme(c);
+    const weights=Object.keys(GRADE_CATEGORIES).map(key=>[categoryNames[key],scheme[key]]);
     const safeWeights=weights.map(([label,value])=>[label,Math.max(0,Math.min(100,Number(value)||0))]);
     const weightBar=safeWeights.map(([label,value],i)=>`<i style="flex:${value};--weight-tone:${(i+1)*22}%" title="${escapeHtml(label)} ${value}%"></i>`).join('');
     const weightText=safeWeights.map(([,value])=>value).join(' / ');
+    const weightLabels=safeWeights.map(([label,value])=>`<span>${escapeHtml(label)} <b>${value}%</b></span>`).join('');
     return `<article class="course-card-dynamic" style="--course-accent:${accent};--course-order:${index}">
       <div class="course-spine" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="course-card-body"><div class="course-top"><div>
@@ -2550,7 +2569,7 @@ function renderDynamicCourses(){
       <div class="course-day-strip" aria-label="${daysLabel?'Meets on '+escapeHtml(daysLabel):'No meeting days set'}">${dayInfo.map(([name,short])=>`<span class="${activeDays.has(name)?'on':''}" title="${name}">${short}</span>`).join('')}</div>
       ${upcomingClass(schedules)}
       <div class="schedule-stack">${scheduleCards(schedules)}</div>
-      <div class="course-grading"><div class="course-grading-head"><span>grading weights</span><b>${weightText}</b></div><div class="course-weight-bar" role="img" aria-label="Grading weights: ${safeWeights.map(([label,value])=>label+' '+value+'%').join(', ')}">${weightBar}</div></div>
+      <div class="course-grading"><div class="course-grading-head"><span>grading weights</span><b>${weightText}</b></div><div class="course-weight-labels">${weightLabels}</div><div class="course-weight-bar" role="img" aria-label="Grading weights: ${safeWeights.map(([label,value])=>escapeHtml(label)+' '+value+'%').join(', ')}">${weightBar}</div></div>
       <div class="course-actions"><button type="button" data-edit-course="${escapeAttr(c.id)}">edit course</button><button type="button" data-schedule-course="${escapeAttr(c.id)}">edit schedules</button><button type="button" class="danger" data-delete-course="${escapeAttr(c.id)}">remove course</button></div>
       </div>
     </article>`;
@@ -2600,7 +2619,7 @@ function openCourseModal(courseId=null,focusSchedules=false){
   const existing=(state.courses||[]).find(c=>c.id===courseId);
   const initialColor=COURSE_COLORS[existing?.color]?existing.color:nextCourseColor(existing);
   const schedules=existing?window.CramchyScheduleEditor.group(normalizeCourseSchedules(existing).filter(s=>!s.legacy),DAY_NAMES):[];
-  const scheme=courseScheme(existing);
+  const scheme=courseScheme(existing),categoryNames=courseCategoryNames(existing);
   const scrim=document.createElement('div'); scrim.className='modal-scrim';
   scrim.innerHTML=`<div class="course-modal">
     <h3 style="color:var(--red-deep);">${existing?'edit course':'add course'}</h3>
@@ -2614,11 +2633,8 @@ function openCourseModal(courseId=null,focusSchedules=false){
       <div><label>term</label><input id="courseTerm" value="${escapeAttr(existing?.term||state.profile?.term||'Term 1')}"></div>
       <div class="course-color-field"><label>course color</label><input id="courseColor" type="hidden" value="${escapeAttr(initialColor)}"><div class="course-color-options" role="group" aria-label="Course color">${Object.entries(COURSE_COLORS).map(([name,color])=>`<button type="button" class="course-color-option${initialColor===name?' is-selected':''}" data-course-color="${name}" aria-label="${name}" aria-pressed="${initialColor===name}" title="${name}" style="--course-swatch:${color}"><span></span></button>`).join('')}</div></div>
       <div class="schedule-editor" id="scheduleEditor"><div class="schedule-editor-head"><div><strong>class schedules</strong><div class="small-note">Group days that share the same time.</div></div><button type="button" class="more-shortcut" id="addScheduleRowBtn">+ schedule block</button></div><div id="scheduleRows">${(schedules.length?schedules:[{}]).map(scheduleRowMarkup).join('')}</div></div>
-      <div class="weight-editor"><strong>grading weights</strong><div class="small-note">Default is your 30 / 20 / 10 / 40 system. Total must equal 100%.</div><div class="weight-grid">
-        <div><label>Written & Quizzes</label><input id="weightWW" type="number" min="0" max="100" step="1" value="${scheme.ww}"></div>
-        <div><label>Enabling Activities</label><input id="weightPT" type="number" min="0" max="100" step="1" value="${scheme.pt}"></div>
-        <div><label>Attendance</label><input id="weightAttendance" type="number" min="0" max="100" step="1" value="${scheme.attendance}"></div>
-        <div><label>Major Exam</label><input id="weightExam" type="number" min="0" max="100" step="1" value="${scheme.exam}"></div>
+      <div class="weight-editor"><strong>grading categories &amp; weights</strong><div class="small-note">Rename the four categories for this course. They stay in Grades and cannot be removed; weights must total 100%.</div><div class="weight-grid">
+        ${Object.entries(GRADE_CATEGORIES).map(([key,label])=>`<div class="weight-category"><div><label for="categoryName_${key}">category name</label><input id="categoryName_${key}" data-category-name="${key}" maxlength="40" required value="${escapeAttr(categoryNames[key]||label)}"></div><div><label for="categoryWeight_${key}">weight (%)</label><input id="categoryWeight_${key}" data-category-weight="${key}" type="number" min="0" max="100" step="1" value="${scheme[key]}"></div></div>`).join('')}
       </div><div class="weight-total" id="weightTotal"></div></div>
     </div>
     <div class="modal-actions"><button class="more-shortcut" id="cancelCourseModal">cancel</button><button class="btn" id="saveCourseModal">${existing?'save changes':'add course'}</button></div>
@@ -2633,16 +2649,21 @@ function openCourseModal(courseId=null,focusSchedules=false){
   const bindDays=scope=>scope.querySelectorAll('[data-sch-day]').forEach(button=>button.addEventListener('click',()=>{button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));const row=button.closest('[data-schedule-row]'),selected=[...row.querySelectorAll('[data-sch-day][aria-pressed="true"]')].map(day=>day.textContent.trim());row.querySelector('[data-sch-days-summary]').textContent=selected.length?`Selected: ${selected.join(', ')}`:'No days selected yet';}));
   bindRemove();bindDays(scrim);scrim.querySelectorAll('[data-schedule-row]').forEach(row=>{const selected=[...row.querySelectorAll('[data-sch-day][aria-pressed="true"]')].map(day=>day.textContent.trim());if(selected.length)row.querySelector('[data-sch-days-summary]').textContent=`Selected: ${selected.join(', ')}`;});
   scrim.querySelector('#addScheduleRowBtn').addEventListener('click',()=>{rows.insertAdjacentHTML('beforeend',scheduleRowMarkup({}));bindRemove();bindDays(rows.lastElementChild);});
-  const updateWeightTotal=()=>{const vals=['weightWW','weightPT','weightAttendance','weightExam'].map(id=>Number(scrim.querySelector('#'+id).value)||0);const total=vals.reduce((a,b)=>a+b,0);const el=scrim.querySelector('#weightTotal');el.textContent=`total: ${total}%${Math.abs(total-100)<0.001?' ✓':' — must equal 100%'}`;el.style.color=Math.abs(total-100)<0.001?'var(--matcha-dark)':'#a43f55';};
-  ['weightWW','weightPT','weightAttendance','weightExam'].forEach(id=>scrim.querySelector('#'+id).addEventListener('input',updateWeightTotal));updateWeightTotal();
+  const categoryKeys=Object.keys(GRADE_CATEGORIES);
+  const updateWeightTotal=()=>{const vals=categoryKeys.map(key=>Number(scrim.querySelector(`[data-category-weight="${key}"]`).value)||0);const total=vals.reduce((a,b)=>a+b,0);const el=scrim.querySelector('#weightTotal');el.textContent=`total: ${total}%${Math.abs(total-100)<0.001?' ✓':' — must equal 100%'}`;el.style.color=Math.abs(total-100)<0.001?'var(--matcha-dark)':'#a43f55';};
+  scrim.querySelectorAll('[data-category-weight]').forEach(input=>input.addEventListener('input',updateWeightTotal));updateWeightTotal();
   scrim.querySelector('#cancelCourseModal').addEventListener('click',()=>scrim.remove());
   if(focusSchedules) setTimeout(()=>scrim.querySelector('#scheduleEditor')?.scrollIntoView({behavior:'smooth',block:'center'}),50);
   scrim.querySelector('#saveCourseModal').addEventListener('click',()=>{
     const name=scrim.querySelector('#courseName').value.trim();if(!name){scrim.querySelector('#courseName').focus();return;}
-    const gradingScheme={ww:Number(scrim.querySelector('#weightWW').value)||0,pt:Number(scrim.querySelector('#weightPT').value)||0,attendance:Number(scrim.querySelector('#weightAttendance').value)||0,exam:Number(scrim.querySelector('#weightExam').value)||0};
+    const gradingCategoryNames=Object.fromEntries(categoryKeys.map(key=>[key,scrim.querySelector(`[data-category-name="${key}"]`).value.trim().slice(0,40)]));
+    const missingCategory=categoryKeys.find(key=>!gradingCategoryNames[key]);
+    if(missingCategory){scrim.querySelector(`[data-category-name="${missingCategory}"]`).focus();showToast('enter a name for each grading category');return;}
+    const gradingScheme=Object.fromEntries(categoryKeys.map(key=>[key,Number(scrim.querySelector(`[data-category-weight="${key}"]`).value)||0]));
+    if(Object.values(gradingScheme).some(value=>!Number.isFinite(value)||value<0||value>100)){showToast('each grading weight must be between 0 and 100%');return;}
     const totalW=Object.values(gradingScheme).reduce((a,b)=>a+b,0);if(Math.abs(totalW-100)>0.001){showToast('grading weights must total 100%');return;}
     const newSchedules=[...scrim.querySelectorAll('[data-schedule-row]')].flatMap(row=>window.CramchyScheduleEditor.expand([...row.querySelectorAll('[data-sch-day][aria-pressed="true"]')].map(button=>button.dataset.schDay),row.querySelector('[data-sch-start]').value,row.querySelector('[data-sch-end]').value,row.querySelector('[data-sch-room]').value.trim().slice(0,50),cryptoId)).filter(s=>s.day||s.start||s.end||s.room);
-    const course={id:existing?.id||cryptoId(),name:name.slice(0,80),code:scrim.querySelector('#courseCode').value.trim().slice(0,30),professor:scrim.querySelector('#courseProf').value.trim().slice(0,80),section:scrim.querySelector('#courseSection').value.trim().slice(0,40),units:Math.max(0,Math.min(20,Number(scrim.querySelector('#courseUnits').value)||0)),room:scrim.querySelector('#courseRoom').value.trim().slice(0,40),color:scrim.querySelector('#courseColor').value,term:scrim.querySelector('#courseTerm').value.trim().slice(0,30),academicYear:existing?.academicYear||state.profile?.academicYear||'2026–2027',schedule:'',schedules:newSchedules,gradingScheme,gwaFinalGrade:existing?.gwaFinalGrade||'',gwaMode:existing?.gwaMode||'auto'};
+    const course={id:existing?.id||cryptoId(),name:name.slice(0,80),code:scrim.querySelector('#courseCode').value.trim().slice(0,30),professor:scrim.querySelector('#courseProf').value.trim().slice(0,80),section:scrim.querySelector('#courseSection').value.trim().slice(0,40),units:Math.max(0,Math.min(20,Number(scrim.querySelector('#courseUnits').value)||0)),room:scrim.querySelector('#courseRoom').value.trim().slice(0,40),color:scrim.querySelector('#courseColor').value,term:scrim.querySelector('#courseTerm').value.trim().slice(0,30),academicYear:existing?.academicYear||state.profile?.academicYear||'2026–2027',schedule:'',schedules:newSchedules,gradingScheme,gradingCategoryNames,gwaFinalGrade:existing?.gwaFinalGrade||'',gwaMode:existing?.gwaMode||'auto'};
     if(existing)state.courses=state.courses.map(c=>c.id===existing.id?course:c);else state.courses.push(course);
     if(!state.gradebook)state.gradebook={};if(!state.gradebook[course.id])state.gradebook[course.id]={midterms:[],finals:[]};
     saveState();renderDynamicCourses();renderDailyHome();renderGradebook();renderGwaCalculator();if(!existing)window.CramchyCelebrate?.add(scrim.querySelector('#saveCourseModal').getBoundingClientRect());scrim.remove();showToast(existing?'course updated':'course added');
@@ -2676,16 +2697,16 @@ function renderGradebook(){
   if(!courses.length){root.innerHTML='<div class="card shell-empty"><div class="big">add a course first</div><p>Your gradebook is course-based. Add a course, then start entering scores.</p><button class="btn" id="gradeAddCourseBtn">+ add course</button></div>';document.getElementById('gradeAddCourseBtn')?.addEventListener('click',()=>openCourseModal());return;}
   if(!selectedGradeCourseId||!courses.some(c=>c.id===selectedGradeCourseId))selectedGradeCourseId=courses[0].id;
   const cards=courses.map(c=>{const g=overallGrade(c.id),gp=gradePoint(g);return `<button class="grade-course-card ${c.id===selectedGradeCourseId?'active':''}" data-grade-course="${c.id}"><h4>${escapeHtml(c.name)}</h4><div class="grade-big">${fmtPct(g)}</div><div class="small">${gp?`equivalent ${gp}`:'no scores yet'} · ${escapeHtml(c.code||'no code')}</div></button>`;}).join('');
-  const course=courses.find(c=>c.id===selectedGradeCourseId),scheme=courseScheme(course),m=termGrade(course.id,'midterms'),f=termGrade(course.id,'finals'),overall=overallGrade(course.id),period=selectedGradePeriod,data=gradeData(course.id)[period]||[];
-  const cats=Object.keys(GRADE_CATEGORIES).map(key=>{const st=categoryStats(course.id,period,key);const contribution=st.pct===null?null:st.pct*(scheme[key]||0)/100;return `<div class="category-card"><div class="cat-name">${GRADE_CATEGORIES[key]}</div><div class="cat-score">${fmtPct(st.pct)}</div><div class="cat-meta">weight ${scheme[key]}%${contribution!==null?` · contributes ${contribution.toFixed(2)}`:''}<br>${st.count} score${st.count===1?'':'s'}</div></div>`;}).join('');
-  const rows=data.length?data.map(a=>`<div class="assessment-row"><div><div class="name">${escapeHtml(a.name)}</div><div class="sub">${a.date?escapeHtml(a.date)+' · ':''}${Number(a.score)} / ${Number(a.total)}</div></div><div class="assessment-cat"><div class="sub">${GRADE_CATEGORIES[a.category]}</div></div><div class="pct">${assessmentPct(a).toFixed(1)}%</div><div class="assessment-actions"><button data-edit-assessment="${a.id}">edit</button><button class="danger" data-delete-assessment="${a.id}">remove</button></div></div>`).join(''):'<div class="shell-empty" style="padding:20px 10px;"><div class="big">no scores yet</div><p>Add quizzes, enabling activities, attendance, and your major exam as results come in.</p></div>';
+  const course=courses.find(c=>c.id===selectedGradeCourseId),scheme=courseScheme(course),categoryNames=courseCategoryNames(course),m=termGrade(course.id,'midterms'),f=termGrade(course.id,'finals'),overall=overallGrade(course.id),period=selectedGradePeriod,data=gradeData(course.id)[period]||[];
+  const cats=Object.keys(GRADE_CATEGORIES).map(key=>{const st=categoryStats(course.id,period,key);const contribution=st.pct===null?null:st.pct*(scheme[key]||0)/100;return `<div class="category-card"><div class="cat-name">${escapeHtml(categoryNames[key])}</div><div class="cat-score">${fmtPct(st.pct)}</div><div class="cat-meta">weight ${scheme[key]}%${contribution!==null?` · contributes ${contribution.toFixed(2)}`:''}<br>${st.count} score${st.count===1?'':'s'}</div></div>`;}).join('');
+  const rows=data.length?data.map(a=>`<div class="assessment-row"><div><div class="name">${escapeHtml(a.name)}</div><div class="sub">${a.date?escapeHtml(a.date)+' · ':''}${Number(a.score)} / ${Number(a.total)}</div></div><div class="assessment-cat"><div class="sub">${escapeHtml(categoryNames[a.category]||GRADE_CATEGORIES[a.category]||'Category')}</div></div><div class="pct">${assessmentPct(a).toFixed(1)}%</div><div class="assessment-actions"><button data-edit-assessment="${a.id}">edit</button><button class="danger" data-delete-assessment="${a.id}">remove</button></div></div>`).join(''):'<div class="shell-empty" style="padding:20px 10px;"><div class="big">no scores yet</div><p>Add scores in your course categories as results come in.</p></div>';
   root.innerHTML=`<div class="grade-course-grid">${cards}</div><div class="card"><div class="page-head-row"><div><h3 style="color:var(--red-deep);">${escapeHtml(course.name)}</h3><p class="small-note">${escapeHtml(course.code||'')} · category average uses total points earned ÷ total points possible.</p></div><button class="more-shortcut" id="editGradeCourseBtn">edit weights</button></div>
     <div class="grade-overview-row"><div class="grade-overview-card"><div class="k">Midterms estimate</div><div class="v">${fmtPct(m)}</div><div class="small-note">${gradePoint(m)||'no scores'}</div></div><div class="grade-overview-card"><div class="k">Finals estimate</div><div class="v">${fmtPct(f)}</div><div class="small-note">${gradePoint(f)||'no scores'}</div></div><div class="grade-overview-card"><div class="k">Overall / available</div><div class="v">${fmtPct(overall)}</div><div class="small-note">${gradePoint(overall)||'no scores'} · Midterms 50% / Finals 50%</div></div></div>
     <div class="grade-period-tabs"><button data-grade-period="midterms" class="${period==='midterms'?'active':''}">Midterms</button><button data-grade-period="finals" class="${period==='finals'?'active':''}">Finals</button></div>
     <div class="category-grid">${cats}</div>
     <div class="assessment-head"><div><h3 style="color:var(--red-deep);font-size:1.05rem;">${period==='midterms'?'Midterms':'Finals'} scores</h3><p class="small-note">Current estimate: ${fmtPct(termGrade(course.id,period))}</p></div><button class="btn" id="addAssessmentBtn">+ add score</button></div><div class="assessment-list">${rows}</div>
-    <div class="grade-tools"><div class="tool-card"><h4>what-if major exam</h4><p>Preview your estimated ${period} grade with a hypothetical major exam score.</p><div class="tool-inline"><div><label>exam score %</label><input id="whatIfScore" type="number" min="0" max="100" value="90"></div><div><label>projected term grade</label><div class="tool-result" id="whatIfResult" style="margin-top:0;">—</div></div></div><div class="grade-note">This adds a hypothetical 100-point major exam to the scores already entered.</div></div>
-    <div class="tool-card"><h4>target calculator</h4><p>How much would you need on a 100-point Major Exam to reach a target term percentage?</p><div class="tool-inline"><div><label>target %</label><input id="targetGradePct" type="number" min="0" max="100" value="90"></div><div><button class="btn" id="calcTargetBtn" style="width:100%;">calculate</button></div></div><div class="tool-result" id="targetResult">enter a target and calculate</div><div class="grade-note">Missing categories are excluded from the current estimate until you enter a score for them.</div></div></div>
+    <div class="grade-tools"><div class="tool-card"><h4>what-if ${escapeHtml(categoryNames.exam)}</h4><p>Preview your estimated ${period} grade with a hypothetical ${escapeHtml(categoryNames.exam)} score.</p><div class="tool-inline"><div><label>${escapeHtml(categoryNames.exam)} score %</label><input id="whatIfScore" type="number" min="0" max="100" value="90"></div><div><label>projected term grade</label><div class="tool-result" id="whatIfResult" style="margin-top:0;">—</div></div></div><div class="grade-note">This adds a hypothetical 100-point ${escapeHtml(categoryNames.exam)} to the scores already entered.</div></div>
+    <div class="tool-card"><h4>target calculator</h4><p>How much would you need on a 100-point ${escapeHtml(categoryNames.exam)} to reach a target term percentage?</p><div class="tool-inline"><div><label>target %</label><input id="targetGradePct" type="number" min="0" max="100" value="90"></div><div><button class="btn" id="calcTargetBtn" style="width:100%;">calculate</button></div></div><div class="tool-result" id="targetResult">enter a target and calculate</div><div class="grade-note">Missing categories are excluded from the current estimate until you enter a score for them.</div></div></div>
   </div>`;
   root.querySelectorAll('[data-grade-course]').forEach(b=>b.addEventListener('click',()=>{selectedGradeCourseId=b.dataset.gradeCourse;renderGradebook();}));
   root.querySelectorAll('[data-grade-period]').forEach(b=>b.addEventListener('click',()=>{selectedGradePeriod=b.dataset.gradePeriod;renderGradebook();}));
@@ -2697,17 +2718,18 @@ function renderGradebook(){
   root.querySelector('#calcTargetBtn')?.addEventListener('click',()=>calculateTarget(course.id,period));
 }
 function openAssessmentModal(courseId,period,assessmentId=null){
-  const arr=gradeData(courseId)[period]||[],existing=arr.find(a=>a.id===assessmentId);const course=(state.courses||[]).find(c=>c.id===courseId);const scrim=document.createElement('div');scrim.className='modal-scrim';
-  scrim.innerHTML=`<div class="course-modal"><h3 style="color:var(--red-deep);">${existing?'edit score':'add score'}</h3><p class="small-note">${escapeHtml(course?.name||'Course')} · ${period==='midterms'?'Midterms':'Finals'}</p><div class="course-form-grid"><div class="full"><label>assessment name</label><input id="assName" value="${escapeAttr(existing?.name||'')}" placeholder="Quiz 1"></div><div><label>category</label><select id="assCategory">${Object.entries(GRADE_CATEGORIES).map(([k,v])=>`<option value="${k}" ${existing?.category===k?'selected':''}>${v}</option>`).join('')}</select></div><div><label>date</label><input id="assDate" type="date" value="${escapeAttr(existing?.date||'')}"></div><div><label>score</label><input id="assScore" type="number" min="0" step="0.01" value="${existing?.score??''}" placeholder="18"></div><div><label>out of</label><input id="assTotal" type="number" min="0.01" step="0.01" value="${existing?.total??''}" placeholder="20"></div></div><div class="modal-actions"><button class="more-shortcut" id="cancelAss">cancel</button><button class="btn" id="saveAss">${existing?'save changes':'add score'}</button></div></div>`;document.body.appendChild(scrim);scrim.querySelector('#cancelAss').addEventListener('click',()=>scrim.remove());scrim.addEventListener('click',e=>{if(e.target===scrim)scrim.remove();});
+  const arr=gradeData(courseId)[period]||[],existing=arr.find(a=>a.id===assessmentId);const course=(state.courses||[]).find(c=>c.id===courseId),categoryNames=courseCategoryNames(course);const scrim=document.createElement('div');scrim.className='modal-scrim';
+  scrim.innerHTML=`<div class="course-modal"><h3 style="color:var(--red-deep);">${existing?'edit score':'add score'}</h3><p class="small-note">${escapeHtml(course?.name||'Course')} · ${period==='midterms'?'Midterms':'Finals'}</p><div class="course-form-grid"><div class="full"><label>assessment name</label><input id="assName" value="${escapeAttr(existing?.name||'')}" placeholder="Quiz 1"></div><div><label>category</label><select id="assCategory">${Object.entries(GRADE_CATEGORIES).map(([k,v])=>`<option value="${k}" ${existing?.category===k?'selected':''}>${escapeHtml(categoryNames[k]||v)}</option>`).join('')}</select></div><div><label>date</label><input id="assDate" type="date" value="${escapeAttr(existing?.date||'')}"></div><div><label>score</label><input id="assScore" type="number" min="0" step="0.01" value="${existing?.score??''}" placeholder="18"></div><div><label>out of</label><input id="assTotal" type="number" min="0.01" step="0.01" value="${existing?.total??''}" placeholder="20"></div></div><div class="modal-actions"><button class="more-shortcut" id="cancelAss">cancel</button><button class="btn" id="saveAss">${existing?'save changes':'add score'}</button></div></div>`;document.body.appendChild(scrim);scrim.querySelector('#cancelAss').addEventListener('click',()=>scrim.remove());scrim.addEventListener('click',e=>{if(e.target===scrim)scrim.remove();});
   scrim.querySelector('#saveAss').addEventListener('click',()=>{const name=scrim.querySelector('#assName').value.trim(),score=Number(scrim.querySelector('#assScore').value),total=Number(scrim.querySelector('#assTotal').value);if(!name){scrim.querySelector('#assName').focus();return;}if(!Number.isFinite(score)||score<0||!Number.isFinite(total)||total<=0){showToast('enter a valid score and total');return;}const a={id:existing?.id||cryptoId(),name:name.slice(0,100),category:scrim.querySelector('#assCategory').value,score,total,date:scrim.querySelector('#assDate').value};const g=gradeData(courseId);g[period]=existing?g[period].map(x=>x.id===existing.id?a:x):[...g[period],a];saveState();scrim.remove();renderGradebook();showToast(existing?'score updated':'score added');});
 }
 function deleteAssessment(courseId,period,id){if(!confirm('Remove this score?'))return;const g=gradeData(courseId);g[period]=g[period].filter(a=>a.id!==id);saveState();renderGradebook();showToast('score removed');}
 function calculateTarget(courseId,period){
   const root=document.getElementById('gradebookRoot'),target=Math.max(0,Math.min(100,Number(root?.querySelector('#targetGradePct')?.value)||0)),out=root?.querySelector('#targetResult');if(!out)return;
+  const examName=courseCategoryNames((state.courses||[]).find(c=>c.id===courseId)).exam;
   const at0=termGrade(courseId,period,{category:'exam',pct:0}),at100=termGrade(courseId,period,{category:'exam',pct:100});
   if(at0!==null&&at0>=target){out.textContent=`0% would already keep the estimate at or above ${target.toFixed(1)}%.`;return;}
-  if(at100===null||at100<target){out.textContent=`Not reachable with a 100% exam based on the scores entered. 100% projects ${fmtPct(at100)}.`;return;}
-  let lo=0,hi=100;for(let i=0;i<50;i++){const mid=(lo+hi)/2,p=termGrade(courseId,period,{category:'exam',pct:mid});if(p!==null&&p>=target)hi=mid;else lo=mid;}out.textContent=`About ${hi.toFixed(1)}% on the Major Exam projects a ${target.toFixed(1)}% term grade.`;
+  if(at100===null||at100<target){out.textContent=`Not reachable with a 100% ${examName} based on the scores entered. 100% projects ${fmtPct(at100)}.`;return;}
+  let lo=0,hi=100;for(let i=0;i<50;i++){const mid=(lo+hi)/2,p=termGrade(courseId,period,{category:'exam',pct:mid});if(p!==null&&p>=target)hi=mid;else lo=mid;}out.textContent=`About ${hi.toFixed(1)}% on the ${examName} projects a ${target.toFixed(1)}% term grade.`;
 }
 
 
@@ -3976,7 +3998,7 @@ function askCourseStanding(course){
 function askWeakestCategory(course){
   if(!course)return `Tell me which course you mean first.`;askRememberCourse(course);const data=gradeData(course.id);const requested=askCramchyContext.lastPeriod;const period=requested||((data.finals||[]).length?'finals':((data.midterms||[]).length?'midterms':null));if(!period)return `There aren't any scores in ${course.name} yet, so I can't tell what's pulling it down.`;
   const scheme=courseScheme(course);let weakest=null;Object.keys(GRADE_CATEGORIES).forEach(key=>{const st=categoryStats(course.id,period,key);if(st.pct===null)return;const drag=(100-st.pct)*(scheme[key]||0)/100;if(!weakest||drag>weakest.drag)weakest={key,pct:st.pct,drag,weight:scheme[key]||0};});
-  if(!weakest)return `I don't have enough category scores yet to compare ${course.name}.`;return `For ${course.name}, the biggest drag in your ${period} estimate is ${GRADE_CATEGORIES[weakest.key]} at ${fmtPct(weakest.pct)}. It carries ${weakest.weight}% of the term grade.`;
+  if(!weakest)return `I don't have enough category scores yet to compare ${course.name}.`;return `For ${course.name}, the biggest drag in your ${period} estimate is ${courseCategoryNames(course)[weakest.key]} at ${fmtPct(weakest.pct)}. It carries ${weakest.weight}% of the term grade.`;
 }
 function askAllStandings(){
   const rows=askCurrentCourses().map(c=>({c,g:overallGrade(c.id)}));if(!rows.length)return `You haven't added courses for ${profileTerm()} yet.`;const withScores=rows.filter(x=>x.g!==null);if(!withScores.length)return `Your courses are here, but there aren't any gradebook scores yet.`;return `Here's your current available standing:\n`+withScores.map(x=>`• ${x.c.code||x.c.name}: ${fmtPct(x.g)} (${gradePoint(x.g)||'—'})`).join('\n');
@@ -3985,7 +4007,7 @@ function askGradeRanking(which='highest'){
   const rows=askCurrentCourses().map(c=>({c,g:overallGrade(c.id)})).filter(x=>x.g!==null).sort((a,b)=>b.g-a.g);if(!rows.length)return `I don't have enough grade data to rank your courses yet.`;const x=which==='lowest'?rows[rows.length-1]:rows[0];askRememberCourse(x.c);return `Your ${which} current available standing is ${x.c.name} at ${fmtPct(x.g)} (${gradePoint(x.g)||'—'}).`;
 }
 function askCategoryGrade(course,key,period=null){
-  if(!course)return `Tell me which course you mean first.`;askRememberCourse(course);const data=gradeData(course.id);period=period||((data.finals||[]).length?'finals':((data.midterms||[]).length?'midterms':null));if(!period)return `There aren't any scores in ${course.name} yet.`;const st=categoryStats(course.id,period,key);if(st.pct===null)return `You don't have any ${GRADE_CATEGORIES[key]} scores entered for ${course.name} ${period} yet.`;return `${course.name} · ${period} · ${GRADE_CATEGORIES[key]}: ${fmtPct(st.pct)}.`;
+  if(!course)return `Tell me which course you mean first.`;askRememberCourse(course);const data=gradeData(course.id);period=period||((data.finals||[]).length?'finals':((data.midterms||[]).length?'midterms':null));if(!period)return `There aren't any scores in ${course.name} yet.`;const name=courseCategoryNames(course)[key]||GRADE_CATEGORIES[key]||'category';const st=categoryStats(course.id,period,key);if(st.pct===null)return `You don't have any ${name} scores entered for ${course.name} ${period} yet.`;return `${course.name} · ${period} · ${name}: ${fmtPct(st.pct)}.`;
 }
 function askGwa(){
   const result=computeTermGwa(profileTerm());if(result.gwa===null)return `I can't calculate your ${profileTerm()} GWA yet because there aren't any included numeric final grades.`;const honor=result.gwa>=3.5?' · First Honors standing':(result.gwa>=3.25?' · Second Honors standing':'');return `Your current ${profileTerm()} GWA is ${result.gwa.toFixed(2)}${honor}. It uses ${result.totalUnits} included unit${result.totalUnits===1?'':'s'}.`;
@@ -4483,7 +4505,7 @@ function askStudyAdvice(course=null,raw=''){
 function askWeakestCategory(course,period=null,strongest=false){
   if(!course)return `Tell me which course you mean first.`;askRememberCourse(course);const data=gradeData(course.id);period=period||((data.finals||[]).length?'finals':((data.midterms||[]).length?'midterms':null));if(!period)return `There aren't any scores in ${course.name} yet, so I can't compare categories.`;
   const scheme=courseScheme(course);let chosen=null;Object.keys(GRADE_CATEGORIES).forEach(key=>{const st=categoryStats(course.id,period,key);if(st.pct===null)return;const drag=(100-st.pct)*(scheme[key]||0)/100;const value=strongest?st.pct:drag;if(!chosen||(strongest?value>chosen.value:value>chosen.value))chosen={key,pct:st.pct,value,weight:scheme[key]||0};});
-  if(!chosen)return `I don't have enough category scores yet to compare ${course.name}.`;return strongest?`Your strongest ${period} category in ${course.name} is ${GRADE_CATEGORIES[chosen.key]} at ${fmtPct(chosen.pct)}.`:`For ${course.name}, the biggest drag in your ${period} estimate is ${GRADE_CATEGORIES[chosen.key]} at ${fmtPct(chosen.pct)}. It carries ${chosen.weight}% of the term grade.`;
+  if(!chosen)return `I don't have enough category scores yet to compare ${course.name}.`;const name=courseCategoryNames(course)[chosen.key];return strongest?`Your strongest ${period} category in ${course.name} is ${name} at ${fmtPct(chosen.pct)}.`:`For ${course.name}, the biggest drag in your ${period} estimate is ${name} at ${fmtPct(chosen.pct)}. It carries ${chosen.weight}% of the term grade.`;
 }
 function askNextGradeThreshold(g){if(g<72)return 72;if(g<78)return 78;if(g<84)return 84;if(g<90)return 90;if(g<96)return 96;return null;}
 function askGradeQuery(raw,course=null){
@@ -4702,6 +4724,7 @@ window.CramchyGradebookBridge={
   profileAcademicYear,
   profileTerm,
   courseScheme,
+  courseCategoryNames,
   gradeData,
   saveState,
   openCourseModal,

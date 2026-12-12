@@ -81,16 +81,18 @@
 
 /* A compact Planner introduction leaves more room for the calendar. */
 #view-planner .planner-hero-card{
-  grid-template-columns:100px minmax(0,1fr)!important;
+  grid-template-columns:140px minmax(0,1fr)!important;
   gap:20px!important;
   padding:18px 22px!important;
   min-height:0!important;
   border-radius:24px!important;
 }
 #view-planner .planner-hero-card .planner-main-logo{
-  width:100px!important;
-  max-width:100%!important;
-  height:auto!important;
+  width:140px!important;
+  max-width:none!important;
+  height:120px!important;
+  object-fit:cover!important;
+  object-position:left center!important;
   margin:0!important;
   transform:none!important;
   filter:none!important;
