@@ -50,3 +50,6 @@ vm.runInContext(appBase.slice(themeStart,themeEnd),sanitizer);
 assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(CRAMCHY_THEMES.slice(0,2).map(theme=>theme.id))',sanitizer)),['strawberry-milk','strawberry-matcha']);
 assert.equal(sanitizer.sanitizeState({profile:{}}).profile.theme,'strawberry-milk');
 console.log('Theme defaults: Strawberry Milk is selected for new or missing profiles and appears first in the picker.');
+assert.equal(sanitizer.sanitizeState({profile:{}}).profile.showChaowi,true,'Legacy profiles keep Chaowi visible by default');
+assert.equal(sanitizer.sanitizeState({profile:{showChaowi:false}}).profile.showChaowi,false,'The mascot visibility preference is preserved');
+console.log('Chaowi preference: legacy profiles default to visible and an explicit hidden preference survives normalization.');
