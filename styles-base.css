@@ -929,8 +929,14 @@
   .schedule-days-field .small-note{min-height:1.2em;margin-top:5px;font-size:.7rem;font-weight:800;color:var(--red-deep)}
   .schedule-remove-btn{border:1px solid #f1c4ce;background:#fff0f3;color:#a43f55;border-radius:11px;padding:10px 11px;font-weight:900}
   .weight-editor{grid-column:1/-1;border:1px dashed var(--pink-soft);border-radius:16px;padding:13px;margin-top:5px;background:var(--pink-blush)}
-  .weight-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .weight-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .weight-category{display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:8px;align-items:end}
+  .weight-category label{display:block;font-size:.68rem;font-weight:800;color:var(--text-soft);margin-bottom:4px}
+  .weight-category input{width:100%;min-width:0}
   .weight-total{font-size:.76rem;font-weight:850;margin-top:8px;color:var(--text-soft)}
+  .course-weight-labels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;margin:6px 0}
+  .course-weight-labels span{min-width:0;font-size:.63rem;line-height:1.3;color:var(--text-soft);font-weight:750;overflow-wrap:anywhere}
+  .course-weight-labels b{color:var(--red-deep)}
 
   /* ===== Gradebook ===== */
   .grade-course-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:20px}
@@ -963,7 +969,7 @@
   .tool-result{margin-top:10px;padding:10px 11px;border-radius:12px;background:var(--matcha-pale);color:var(--matcha-dark);font-weight:850;font-size:.8rem}
   .grade-note{font-size:.7rem;color:var(--text-soft);font-weight:650;margin-top:8px;line-height:1.45}
   @media(max-width:880px){.grade-course-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.weight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.schedule-row-edit{grid-template-columns:1fr 1fr}.schedule-row-edit .schedule-room{grid-column:1/-1}.grade-tools{grid-template-columns:1fr}}
-  @media(max-width:620px){.grade-course-grid,.grade-overview-row{grid-template-columns:1fr}.assessment-row{grid-template-columns:1fr auto}.assessment-row .assessment-cat{grid-column:1/2}.assessment-actions{grid-column:2/3;grid-row:1/3}.course-grid-dynamic{grid-template-columns:1fr}.tool-inline{grid-template-columns:1fr}}
+  @media(max-width:620px){.grade-course-grid,.grade-overview-row{grid-template-columns:1fr}.assessment-row{grid-template-columns:1fr auto}.assessment-row .assessment-cat{grid-column:1/2}.assessment-actions{grid-column:2/3;grid-row:1/3}.course-grid-dynamic{grid-template-columns:1fr}.tool-inline,.weight-grid{grid-template-columns:1fr}}
 
 
   /* ===== Grades main tabs + Term GWA ===== */

@@ -110,7 +110,7 @@
       <section class="view" id="view-planner">
         <div class="planner-page">
           <div class="planner-hero-card">
-            <div class="planner-logo-wrap"><img class="planner-logo-sync planner-main-logo" src="${escapeHtml(getLogoSrc())}" alt="Cramchy logo"></div>
+            <div class="planner-logo-wrap"><img class="planner-main-logo" src="assets/navbar-mascot.png" alt="Cramchy mascot"></div>
             <div class="planner-hero-copy">
               <h2>plan at your own pace</h2>
               <p>Keep your classes, quizzes, deadlines, and study plans in one place.</p>

@@ -22,7 +22,7 @@
     if((!force&&!shouldShow())||document.getElementById('cramchySpecialLetter'))return false;
     previousFocus=document.activeElement;
     const overlay=document.createElement('div');overlay.id='cramchySpecialLetter';overlay.className='cramchy-guide-frame-overlay';overlay.setAttribute('role','presentation');
-    const theme=String(document.body.dataset.theme||'strawberry-matcha');
+    const theme=String(document.body.dataset.theme||'strawberry-milk');
     const src='cramchy-app-guide.html?embedded=1&theme='+encodeURIComponent(theme)+'&v=20261023';
     overlay.innerHTML='<iframe class="cramchy-guide-frame" title="Cramchy app guide" src="'+src+'"></iframe>';
     document.body.appendChild(overlay);document.body.classList.add('cramchy-letter-open');
