@@ -16,7 +16,7 @@ class Element{
   addEventListener(name,callback){this.handlers[name]=callback;}
 }
 function boot(){
-  const elements=new Map(['timerDisplay','timerStartBtn','timerPauseBtn','timerResetBtn','timerSubjectSelect','timerRingProgress','timerDial'].map(id=>[id,new Element()]));
+  const elements=new Map(['timerDisplay','timerStartBtn','timerPauseBtn','timerResetBtn','timerSkipBreakBtn','timerSubjectSelect','timerRingProgress','timerDial'].map(id=>[id,new Element()]));
   elements.set('plantSlot',new Element());
   const presets=[25,45,60].map(mins=>Object.assign(new Element(),{dataset:{mins:String(mins)}}));
   const listeners={},intervals=new Map(),messages=[],plantEvents=[];let id=0,failNext=false;
