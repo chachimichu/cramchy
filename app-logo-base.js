@@ -21,8 +21,8 @@
     const brandImg = document.querySelector('.topnav .brand .brand-wordmark');
     if(brandImg){
       brandImg.src = 'assets/navbar-mascot.png';
-      brandImg.alt = 'Cramchy study mascot';
-      brandImg.classList.add('brand-full-logo','navbar-mascot');
+      brandImg.alt = 'Cramchy study mascot and wordmark';
+      brandImg.classList.add('brand-full-logo','navbar-brand-lockup');
     }
 
     const home = document.querySelector('#view-dashboard .daily-home');
