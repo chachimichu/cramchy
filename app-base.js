@@ -2280,7 +2280,17 @@ function nextCourseLabel(){
 function renderDailyTasks(){
   const wrap=document.getElementById('dailyTaskList'); if(!wrap) return;
   const allTasks=(state.missions||[]).filter(Boolean);
-  const tasks=allTasks.filter(task=>!task.done).slice(0,5);
+  const tasks=allTasks.filter(task=>!task.done).sort((a,b)=>{
+    const dateA=typeof a.date==='string'?a.date:'';
+    const dateB=typeof b.date==='string'?b.date:'';
+    if(dateA!==dateB){
+      if(!dateA)return 1;
+      if(!dateB)return -1;
+      return dateA.localeCompare(dateB);
+    }
+    if(!dateA)return 0;
+    return String(a.start||'99').localeCompare(String(b.start||'99'));
+  }).slice(0,5);
   if(!tasks.length){
     const title=allTasks.length?'all caught up!':'nothing due here';
     const message=allTasks.length?'You’ve finished your tasks for now. Add another whenever you need.':'Add a task and it will show up on your daily dashboard.';
