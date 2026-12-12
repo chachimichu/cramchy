@@ -26,7 +26,7 @@ class Node{
 const selectors=['#view-planner','#plannerForm','#plannerTimeError','#plannerStart','#plannerEnd','#plannerTitle','#plannerType','#plannerCourse','#plannerDate','#plannerNotes','#plannerDeleteBtn','#plannerWeekGrid','#plannerModal','#plannerTaskHint','#plannerDateLabel','#plannerShowInTasks','#plannerPersonalField'];
 const nodes=new Map(selectors.map(selector=>[selector,new Node()]));
 let writes=0,closes=0,renders=0,failWrite=false;
-const context={window:{CramchySharedTasks:require('../js/shared-tasks.js'),matchMedia:()=>({matches:false})},syncTaskFields(){},TIME:time,HOUR_HEIGHT:74,events:[],selectedDate:'2026-10-04',editingId:null,monthCursor:null,TYPES:['class','task','exam','study','personal'],
+const context={window:{CramchySharedTasks:require('../js/shared-tasks.js'),matchMedia:()=>({matches:false})},syncTaskFields(){},TIME:time,HOUR_HEIGHT:74,weekZoom:0,events:[],selectedDate:'2026-10-04',editingId:null,monthCursor:null,TYPES:['class','task','exam','study','personal'],
   $:selector=>nodes.get(selector)||null,pad:value=>String(value).padStart(2,'0'),
   escapeHtml:value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),
   uid:()=> 'new',saveEvents:()=>{if(failWrite)throw Error('QuotaExceededError');writes++;},closeModal:()=>closes++,setPlannerView:()=>renders++,
