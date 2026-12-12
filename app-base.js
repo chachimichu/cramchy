@@ -92,7 +92,7 @@ function freshState(){
     petDuoHidden: false,
     petDuoNap: false,
     chaowiPos: { xPct: 6, yPct: 80 },
-    profile: { name:'', academicYear:'2026–2027', term:'Term 1', motivation:'mixed', theme:'strawberry-milk', fontSize:'default', avatar:'', onboarded:false },
+    profile: { name:'', academicYear:'2026–2027', term:'Term 1', motivation:'mixed', theme:'strawberry-milk', fontSize:'default', avatar:'', showChaowi:true, onboarded:false },
     courses: [],
     gradebook: {},
     quickGwaRows: [
@@ -312,6 +312,7 @@ function sanitizeState(parsed){
       theme: ['strawberry-matcha','strawberry-milk','matcha-latte','lavender','mocha','blueberry-milk','dark-study'].includes(p.theme) ? p.theme : 'strawberry-milk',
       fontSize: ['small','default','large'].includes(p.fontSize) ? p.fontSize : 'default',
       avatar: typeof p.avatar === 'string' && p.avatar.length <= 180000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(p.avatar) ? p.avatar : '',
+      showChaowi: p.showChaowi !== false,
       onboarded: !!p.onboarded
     };
   }
@@ -1428,7 +1429,7 @@ const CHAOWI_EVENT_MESSAGES = {
 
 let chaowiApi = null;
 function chaowiReact(kind){
-  if(chaowiApi) chaowiApi.react(kind || 'click');
+  if(state.profile?.showChaowi!==false&&chaowiApi) chaowiApi.react(kind || 'click');
 }
 
 function initChaowi(){
@@ -1445,11 +1446,13 @@ function initChaowi(){
 
   function randomOf(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
   function randomBetween(a,b){ return a + Math.random() * (b-a); }
+  function isEnabled(){ return state.profile?.showChaowi!==false; }
 
   function currentMode(){ return ['awake','nap','hidden'].includes(state.chaowiMode) ? state.chaowiMode : 'awake'; }
 
   function applyMode(mode, persist=true){
     state.chaowiMode = ['awake','nap','hidden'].includes(mode) ? mode : 'awake';
+    nook.hidden = !isEnabled();
     nook.classList.toggle('is-nap', state.chaowiMode === 'nap');
     nook.classList.toggle('is-hidden', state.chaowiMode === 'hidden');
     if(modeBtn){
@@ -1458,8 +1461,22 @@ function initChaowi(){
       else { modeBtn.textContent = '☀'; modeBtn.title = 'Wake Chaowi'; }
     }
     clearTimeout(autoTimer);
-    if(state.chaowiMode === 'awake') scheduleIdle();
+    if(isEnabled() && state.chaowiMode === 'awake') scheduleIdle();
     if(persist) saveState();
+  }
+
+  function setVisible(visible){
+    nook.hidden = !visible;
+    clearTimeout(autoTimer);
+    if(!visible){
+      clearTimeout(busyTimer);
+      busy=false;
+      clearAnimState();
+      document.querySelectorAll('.chaowi-toast').forEach(toast=>toast.remove());
+      return;
+    }
+    if(currentMode()==='hidden') applyMode('awake');
+    else if(currentMode()==='awake') scheduleIdle();
   }
 
   function clearAnimState(){
@@ -1467,6 +1484,7 @@ function initChaowi(){
   }
 
   function animate(kind, done){
+    if(!isEnabled()){ if(done) done(); return; }
     if(busy){ if(done) done(); return; }
     if(currentMode() !== 'awake' && kind !== 'wake'){ if(done) done(); return; }
     busy = true;
@@ -1496,10 +1514,12 @@ function initChaowi(){
   }
 
   function showChaowiMessage(message, longer=true){
+    if(!isEnabled()) return;
     showToast(typeof personalizeMascotText==='function' ? personalizeMascotText(message) : message, { chaowi:true, longer });
   }
 
   function clickReaction(){
+    if(!isEnabled()) return;
     if(currentMode() === 'hidden') return;
     if(currentMode() === 'nap'){
       applyMode('awake');
@@ -1515,11 +1535,12 @@ function initChaowi(){
 
   function scheduleIdle(){
     clearTimeout(autoTimer);
-    if(currentMode() !== 'awake') return;
+    if(!isEnabled()||currentMode() !== 'awake') return;
     autoTimer = setTimeout(runIdle, randomBetween(8000,20000));
   }
 
   function runIdle(){
+    if(!isEnabled()) return;
     if(currentMode() !== 'awake'){ scheduleIdle(); return; }
     if(busy){ scheduleIdle(); return; }
     const actions = reducedMotion ? ['ear','tail'] : ['ear','tail','headtilt','stretch'];
@@ -1527,7 +1548,7 @@ function initChaowi(){
   }
 
   function eventReaction(kind){
-    if(currentMode() === 'hidden') return;
+    if(!isEnabled()||currentMode() === 'hidden') return;
     if(currentMode() === 'nap' && (kind === 'complete' || kind === 'topic')) applyMode('awake');
     const messages = CHAOWI_EVENT_MESSAGES[kind];
     if(messages) showChaowiMessage(randomOf(messages));
@@ -1569,7 +1590,7 @@ function initChaowi(){
     });
   }
 
-  chaowiApi = { react:eventReaction, setMode:applyMode };
+  chaowiApi = { react:eventReaction, setMode:applyMode, setVisible };
   applyMode(currentMode(), false);
 }
 initChaowi();
@@ -2045,6 +2066,8 @@ function renderCramchySettings(){
   if(picker){picker.innerHTML=themePickerMarkup(state.profile.theme);picker.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>setThemeChoice(b.dataset.themeChoice,picker)));}
   const fontSize=state.profile.fontSize||'default';
   document.querySelectorAll('[data-font-size-choice]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.fontSizeChoice===fontSize)));
+  const showChaowi=document.getElementById('showChaowiToggle');
+  if(showChaowi)showChaowi.checked=state.profile.showChaowi!==false;
 }
 function renderCramchyTasks(){
   if(typeof window!=='undefined'&&window.CramchyTasksWorkspace){window.CramchyTasksWorkspace.render();return;}
@@ -2065,7 +2088,33 @@ function openCramchyOnboarding(){
   const yearMatch=String(state.profile?.academicYear||'2026–2027').match(/(19|20)\d{2}/);
   let year=Number(yearMatch?.[0]||2026),selected=initialTheme;
   const overlay=document.createElement('div');overlay.id='cramchyOnboard';overlay.className='cramchy-onboard';
-  overlay.innerHTML='<div class="cramchy-onboard-card"><section class="onboard-hero" aria-label="Welcome to Cramchy"><h1 class="onboard-mark" id="onboardMark" aria-label="cramchy."></h1><p class="onboard-tagline">a little study space, made yours</p><span class="onboard-step-label">let’s get you settled in</span><div class="onboard-stage"><img class="onboard-study-illustration" id="onboardThemeArt" src="'+themeIllustration(selected)+'" alt="A cute '+(CRAMCHY_THEMES.find(t=>t.id===selected)?.label||'study')+' theme illustration" width="144" height="144"></div><p class="onboard-greeting" id="onboardGreeting"></p></section><form class="onboard-form" id="onboardForm" autocomplete="off"><div class="onboard-field"><label for="onboardName">what should we call you?</label><input id="onboardName" maxlength="40" placeholder="your nickname" autocomplete="nickname"></div><div class="onboard-row"><div><label class="onboard-label" for="onboardYearValue">academic year</label><div class="onboard-stepper"><button type="button" id="onboardYearPrev" aria-label="Previous academic year">&lsaquo;</button><output id="onboardYearValue" aria-live="polite"></output><button type="button" id="onboardYearNext" aria-label="Next academic year">&rsaquo;</button></div></div><div><span class="onboard-label" id="onboardTermLabel">current term</span><div class="onboard-pills" role="radiogroup" aria-labelledby="onboardTermLabel"><label><input type="radio" name="onboardTerm" value="Term 1"><span>Term 1</span></label><label><input type="radio" name="onboardTerm" value="Term 2"><span>Term 2</span></label><label><input type="radio" name="onboardTerm" value="Term 3"><span>Term 3</span></label></div></div></div><div><span class="onboard-label" id="onboardMotivationLabel">how should cramchy motivate you?</span><div class="onboard-pills onboard-motivations" role="radiogroup" aria-labelledby="onboardMotivationLabel"><label><input type="radio" name="onboardMotivation" value="sweet"><span>Sweet</span></label><label><input type="radio" name="onboardMotivation" value="chaotic"><span>Chaotic</span></label><label><input type="radio" name="onboardMotivation" value="strict"><span>Strict</span></label><label><input type="radio" name="onboardMotivation" value="mixed"><span>Mixed, surprise me</span></label></div></div><div class="onboard-theme-section"><div class="onboard-theme-heading"><span class="onboard-label" id="onboardThemeLabel">choose your study space</span><small>pick the colors that feel like you</small></div><div class="theme-picker" id="onboardThemePicker" role="group" aria-labelledby="onboardThemeLabel">'+themePickerMarkup(selected)+'</div></div><button class="onboard-start" id="startCramchyBtn" type="submit">enter my academic weapon era <i aria-hidden="true">→</i></button></form></div>';
+  overlay.innerHTML=`
+    <div class="cramchy-onboard-card">
+      <section class="onboard-hero" aria-label="Welcome to Cramchy">
+        <h1 class="onboard-mark" id="onboardMark" aria-label="cramchy."></h1>
+        <p class="onboard-tagline">a little study space, made yours</p>
+        <span class="onboard-step-label">let’s get you settled in</span>
+        <div class="onboard-stage"><img class="onboard-study-illustration" id="onboardThemeArt" src="${themeIllustration(selected)}" alt="A cute ${CRAMCHY_THEMES.find(theme=>theme.id===selected)?.label||'study'} theme illustration" width="144" height="144"></div>
+        <p class="onboard-greeting" id="onboardGreeting"></p>
+      </section>
+      <form class="onboard-form" id="onboardForm" autocomplete="off">
+        <div class="onboard-field"><label for="onboardName">what should we call you?</label><input id="onboardName" maxlength="40" placeholder="your nickname" autocomplete="nickname"></div>
+        <div class="onboard-row">
+          <div><label class="onboard-label" for="onboardYearValue">academic year</label><div class="onboard-stepper"><button type="button" id="onboardYearPrev" aria-label="Previous academic year">&lsaquo;</button><output id="onboardYearValue" aria-live="polite"></output><button type="button" id="onboardYearNext" aria-label="Next academic year">&rsaquo;</button></div></div>
+          <div><span class="onboard-label" id="onboardTermLabel">current term</span><div class="onboard-pills" role="radiogroup" aria-labelledby="onboardTermLabel"><label><input type="radio" name="onboardTerm" value="Term 1"><span>Term 1</span></label><label><input type="radio" name="onboardTerm" value="Term 2"><span>Term 2</span></label><label><input type="radio" name="onboardTerm" value="Term 3"><span>Term 3</span></label></div></div>
+        </div>
+        <div><span class="onboard-label" id="onboardMotivationLabel">how should cramchy motivate you?</span><div class="onboard-pills onboard-motivations" role="radiogroup" aria-labelledby="onboardMotivationLabel"><label><input type="radio" name="onboardMotivation" value="sweet"><span>Sweet</span></label><label><input type="radio" name="onboardMotivation" value="chaotic"><span>Chaotic</span></label><label><input type="radio" name="onboardMotivation" value="strict"><span>Strict</span></label><label><input type="radio" name="onboardMotivation" value="mixed"><span>Mixed, surprise me</span></label></div></div>
+        <div class="onboard-theme-section">
+          <div class="onboard-theme-heading"><span class="onboard-label" id="onboardThemeLabel">choose your study space</span><small>pick the colors that feel like you</small></div>
+          <div class="theme-picker" id="onboardThemePicker" role="group" aria-labelledby="onboardThemeLabel">${themePickerMarkup(selected)}</div>
+        </div>
+        <label class="onboard-chaowi-setting" for="onboardShowChaowi">
+          <input id="onboardShowChaowi" type="checkbox" checked aria-describedby="onboardChaowiHint">
+          <span class="onboard-chaowi-copy"><strong>Keep Chaowi around</strong><small id="onboardChaowiHint">Your study cat can cheer you on.</small></span>
+        </label>
+        <button class="onboard-start" id="startCramchyBtn" type="submit">enter my academic weapon era <i aria-hidden="true">→</i></button>
+      </form>
+    </div>`;
   document.body.appendChild(overlay);
   const onboardHero=overlay.querySelector('.onboard-hero');
   for(let index=0;index<9;index++){
@@ -2085,6 +2134,8 @@ function openCramchyOnboarding(){
   const selectedMotivation=state.profile?.motivation||'mixed';
   const motivationRadio=overlay.querySelector('input[name="onboardMotivation"][value="'+selectedMotivation+'"]');
   if(motivationRadio)motivationRadio.checked=true;
+  const showChaowiToggle=overlay.querySelector('#onboardShowChaowi');
+  if(showChaowiToggle)showChaowiToggle.checked=state.profile?.showChaowi!==false;
   overlay.querySelector('#onboardName').addEventListener('input',updateGreeting);
   overlay.querySelector('#onboardYearPrev').addEventListener('click',()=>{year=Math.max(1900,year-1);setYear();});
   overlay.querySelector('#onboardYearNext').addEventListener('click',()=>{year=Math.min(2200,year+1);setYear();});
@@ -2100,9 +2151,11 @@ function openCramchyOnboarding(){
     if(!name){overlay.querySelector('#onboardName').focus();return;}
     const term=overlay.querySelector('input[name="onboardTerm"]:checked')?.value||'Term 1';
     const motivation=overlay.querySelector('input[name="onboardMotivation"]:checked')?.value||'mixed';
+    const showChaowi=overlay.querySelector('#onboardShowChaowi').checked;
     const button=overlay.querySelector('#startCramchyBtn');
     button.disabled=true;button.textContent='opening your study space…';
-    state.profile={name:name.slice(0,40),academicYear:year+'–'+(year+1),term,motivation,theme:selected,fontSize:state.profile?.fontSize||'default',avatar:state.profile?.avatar||'',onboarded:true};
+    state.profile={name:name.slice(0,40),academicYear:year+'–'+(year+1),term,motivation,theme:selected,fontSize:state.profile?.fontSize||'default',avatar:state.profile?.avatar||'',showChaowi,onboarded:true};
+    chaowiApi?.setVisible(showChaowi);
     saveState();applyCramchyPersonalization();overlay.remove();renderAll();showToast('welcome to cramchy, '+name.toLowerCase(),{longer:true});
   });
 }
@@ -2173,6 +2226,15 @@ function initCramchyShell(){
     document.querySelectorAll('[data-font-size-choice]').forEach(option=>option.setAttribute('aria-pressed',String(option===button)));
     saveState();
   });
+  document.getElementById('showChaowiToggle')?.addEventListener('change',event=>{
+    state.profile.showChaowi=event.currentTarget.checked;
+    saveState();
+    chaowiApi?.setVisible(state.profile.showChaowi);
+  });
+  const donationDialog=document.getElementById('donationDialog');
+  document.getElementById('openDonationDialogBtn')?.addEventListener('click',()=>donationDialog?.showModal());
+  document.getElementById('closeDonationDialogBtn')?.addEventListener('click',()=>donationDialog?.close());
+  donationDialog?.addEventListener('click',event=>{if(event.target===donationDialog)donationDialog.close();});
   document.getElementById('cramchyAddTaskBtn')?.addEventListener('click',addCramchyQuickTask);
   document.getElementById('cramchyTaskInput')?.addEventListener('keydown',e=>{if(e.key==='Enter')addCramchyQuickTask();});
   document.getElementById('saveProfileBtn')?.addEventListener('click',()=>{

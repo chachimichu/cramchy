@@ -129,7 +129,7 @@
 <link rel="preload" href="assets/fonts/splash-nunito-800-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-10-23-onboarding-serif-reference-1">
+<link rel="stylesheet" href="styles.css?v=2026-12-13-donation-support-1">
 </head>
 <body>
 <div id="cramchyBootSplash" role="status" aria-live="polite">
@@ -559,7 +559,15 @@
         <label for="profileMotivation">motivation style</label><select id="profileMotivation"><option value="sweet">Sweet</option><option value="chaotic">Chaotic</option><option value="strict">Strict</option><option value="mixed">Mixed</option></select>
         <button class="btn" id="saveProfileBtn" style="margin-top:14px;width:100%;">save profile</button>
       </div>
-      <div class="card settings-panel"><h3>appearance</h3><p class="hint">Your theme is saved with the rest of your Cramchy data.</p><div class="theme-picker" id="settingsThemePicker"></div><div class="font-size-setting"><div class="font-size-setting-copy"><h4>text size</h4><p>Adjust reading size across Cramchy.</p></div><div class="font-size-options" id="fontSizeOptions" role="group" aria-label="Text size"><button class="font-size-option" type="button" data-font-size-choice="small" aria-pressed="false"><span class="font-size-sample is-small" aria-hidden="true">Aa</span><span>small</span></button><button class="font-size-option" type="button" data-font-size-choice="default" aria-pressed="true"><span class="font-size-sample is-default" aria-hidden="true">Aa</span><span>default</span></button><button class="font-size-option" type="button" data-font-size-choice="large" aria-pressed="false"><span class="font-size-sample is-large" aria-hidden="true">Aa</span><span>large</span></button></div></div></div>
+      <div class="card settings-panel">
+        <h3>appearance</h3><p class="hint">Your theme is saved with the rest of your Cramchy data.</p>
+        <div class="theme-picker" id="settingsThemePicker"></div>
+        <div class="font-size-setting"><div class="font-size-setting-copy"><h4>text size</h4><p>Adjust reading size across Cramchy.</p></div><div class="font-size-options" id="fontSizeOptions" role="group" aria-label="Text size"><button class="font-size-option" type="button" data-font-size-choice="small" aria-pressed="false"><span class="font-size-sample is-small" aria-hidden="true">Aa</span><span>small</span></button><button class="font-size-option" type="button" data-font-size-choice="default" aria-pressed="true"><span class="font-size-sample is-default" aria-hidden="true">Aa</span><span>default</span></button><button class="font-size-option" type="button" data-font-size-choice="large" aria-pressed="false"><span class="font-size-sample is-large" aria-hidden="true">Aa</span><span>large</span></button></div></div>
+        <div class="chaowi-visibility-setting">
+          <div class="chaowi-visibility-copy"><strong>Chaowi</strong><p id="chaowiVisibilityHint">Choose whether your study cat appears in the corner.</p></div>
+          <label class="chaowi-visibility-toggle"><input id="showChaowiToggle" type="checkbox" aria-label="Show Chaowi" aria-describedby="chaowiVisibilityHint" checked><span>show</span></label>
+        </div>
+      </div>
     </div>
     <div class="section-title">✦ app guide</div>
     <div class="card settings-panel">
@@ -603,9 +611,32 @@
       <div><h3>the story behind Cramchy</h3><p class="hint" style="margin-bottom:0;">Why it was made, who it’s for, and how it got its name.</p></div>
       <a class="btn secondary" href="/about.html">read the story</a>
     </div>
+    <div class="section-title">✦ support Cramchy</div>
+    <div class="card settings-panel donation-support-card">
+      <h3>eherm, baka naman :3</h3>
+      <button class="btn secondary" id="openDonationDialogBtn" type="button">donate me smth &lt;3</button>
+      <p class="hint">Questions, suggestions, or bugs? Email me at <a href="mailto:charlenemikaela31@gmail.com?subject=Cramchy%20feedback">charlenemikaela31@gmail.com</a>.</p>
+    </div>
   </section>
 
 </main>
+
+<dialog class="donation-dialog" id="donationDialog" aria-labelledby="donationDialogTitle">
+  <div class="donation-dialog-head">
+    <h2 id="donationDialogTitle">donate via QR</h2>
+    <button class="donation-close" id="closeDonationDialogBtn" type="button" aria-label="Close donation QR codes">×</button>
+  </div>
+  <div class="donation-qr-grid">
+    <figure class="donation-qr-option">
+      <figcaption>GCash</figcaption>
+      <img src="assets/gcash-donation-qr.png" alt="GCash donation QR code" width="592" height="592">
+    </figure>
+    <figure class="donation-qr-option">
+      <figcaption>MariBank</figcaption>
+      <img src="assets/maribank-donation-qr.png" alt="MariBank donation QR code" width="672" height="672">
+    </figure>
+  </div>
+</dialog>
 
 <!-- Hanabi and Kenken are paused until their layout is redesigned. -->
 <div class="pet-nook" id="petNook" hidden inert>
@@ -784,6 +815,6 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="cramchy-plant.js?v=2026-10-26-plant-1"></script>
-<script src="app.js?v=2026-12-12-profile-avatar-1"></script>
+<script src="app.js?v=2026-12-13-donation-support-1"></script>
 </body>
 </html>
