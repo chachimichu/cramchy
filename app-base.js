@@ -86,7 +86,7 @@ function freshState(){
     petDuoHidden: false,
     petDuoNap: false,
     chaowiPos: { xPct: 6, yPct: 80 },
-    profile: { name:'', academicYear:'2026–2027', term:'Term 1', motivation:'mixed', theme:'strawberry-matcha', fontSize:'default', onboarded:false },
+    profile: { name:'', academicYear:'2026–2027', term:'Term 1', motivation:'mixed', theme:'strawberry-matcha', fontSize:'default', avatar:'', onboarded:false },
     courses: [],
     gradebook: {},
     quickGwaRows: [
@@ -305,6 +305,7 @@ function sanitizeState(parsed){
       motivation: ['sweet','chaotic','strict','mixed'].includes(p.motivation) ? p.motivation : 'mixed',
       theme: ['strawberry-matcha','strawberry-milk','matcha-latte','lavender','mocha','blueberry-milk','dark-study'].includes(p.theme) ? p.theme : 'strawberry-matcha',
       fontSize: ['small','default','large'].includes(p.fontSize) ? p.fontSize : 'default',
+      avatar: typeof p.avatar === 'string' && p.avatar.length <= 180000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(p.avatar) ? p.avatar : '',
       onboarded: !!p.onboarded
     };
   }
@@ -2026,6 +2027,10 @@ function renderCramchySettings(){
   if(name)name.value=state.profile.name||'';if(yr)yr.value=state.profile.academicYear||'';
   if(term){if(!Array.from(term.options).some(o=>o.value===state.profile.term)){const o=document.createElement('option');o.value=o.textContent=state.profile.term;term.appendChild(o);}term.value=state.profile.term;}
   if(mot)mot.value=state.profile.motivation||'mixed';
+  const avatarPreview=document.getElementById('profileAvatarPreview');
+  if(avatarPreview){avatarPreview.src=state.profile.avatar||'assets/home-girl-cat-smile.png';avatarPreview.alt=state.profile.avatar?'Your profile photo':'Default Cramchy illustration';}
+  const resetAvatar=document.getElementById('resetProfileAvatarBtn');
+  if(resetAvatar)resetAvatar.disabled=!state.profile.avatar;
   const picker=document.getElementById('settingsThemePicker');
   if(picker){picker.innerHTML=themePickerMarkup(state.profile.theme);picker.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>setThemeChoice(b.dataset.themeChoice,picker)));}
   const fontSize=state.profile.fontSize||'default';
@@ -2087,12 +2092,69 @@ function openCramchyOnboarding(){
     const motivation=overlay.querySelector('input[name="onboardMotivation"]:checked')?.value||'mixed';
     const button=overlay.querySelector('#startCramchyBtn');
     button.disabled=true;button.textContent='opening your study space…';
-    state.profile={name:name.slice(0,40),academicYear:year+'–'+(year+1),term,motivation,theme:selected,fontSize:state.profile?.fontSize||'default',onboarded:true};
+    state.profile={name:name.slice(0,40),academicYear:year+'–'+(year+1),term,motivation,theme:selected,fontSize:state.profile?.fontSize||'default',avatar:state.profile?.avatar||'',onboarded:true};
     saveState();applyCramchyPersonalization();overlay.remove();renderAll();showToast('welcome to cramchy, '+name.toLowerCase(),{longer:true});
   });
 }
 function initCramchyShell(){
   applyCramchyPersonalization();
+  document.getElementById('chooseProfileAvatarBtn')?.addEventListener('click',()=>document.getElementById('profileAvatarInput')?.click());
+  document.getElementById('profileAvatarInput')?.addEventListener('change',async event=>{
+    const input=event.currentTarget,file=input.files?.[0];
+    if(!file)return;
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)){
+      showToast('choose a JPG, PNG, or WebP photo');
+      input.value='';
+      return;
+    }
+    if(file.size>8*1024*1024){
+      showToast('that photo is too large — choose one under 8 MB');
+      input.value='';
+      return;
+    }
+    input.disabled=true;
+    try{
+      const objectUrl=URL.createObjectURL(file);
+      let image;
+      try{
+        image=await new Promise((resolve,reject)=>{
+          const loaded=new Image();
+          loaded.onload=()=>resolve(loaded);
+          loaded.onerror=()=>reject(new Error('Could not read that photo.'));
+          loaded.src=objectUrl;
+        });
+      }finally{URL.revokeObjectURL(objectUrl);}
+      const canvas=document.createElement('canvas'),size=320;
+      canvas.width=size;canvas.height=size;
+      const context=canvas.getContext('2d');
+      if(!context)throw new Error('Photo editing is not available in this browser.');
+      const crop=Math.min(image.naturalWidth,image.naturalHeight);
+      context.fillStyle='#fff';
+      context.fillRect(0,0,size,size);
+      context.drawImage(image,(image.naturalWidth-crop)/2,(image.naturalHeight-crop)/2,crop,crop,0,0,size,size);
+      const avatar=canvas.toDataURL('image/jpeg',0.78);
+      if(avatar.length>180000)throw new Error('Could not resize that photo enough. Try a different image.');
+      state.profile.avatar=avatar;
+      saveState();
+      renderCramchySettings();
+      window.dispatchEvent(new CustomEvent('cramchy:profile-avatar-changed'));
+      showToast('profile photo updated');
+    }catch(error){
+      console.error('Profile photo update failed.',error);
+      showToast(error.message||'could not update that photo');
+    }finally{
+      input.disabled=false;
+      input.value='';
+    }
+  });
+  document.getElementById('resetProfileAvatarBtn')?.addEventListener('click',()=>{
+    if(!state.profile.avatar)return;
+    state.profile.avatar='';
+    saveState();
+    renderCramchySettings();
+    window.dispatchEvent(new CustomEvent('cramchy:profile-avatar-changed'));
+    showToast('default Cramchy illustration restored');
+  });
   document.getElementById('fontSizeOptions')?.addEventListener('click',event=>{
     const button=event.target.closest('[data-font-size-choice]');
     if(!button||!['small','default','large'].includes(button.dataset.fontSizeChoice))return;

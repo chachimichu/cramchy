@@ -541,6 +541,18 @@
     <div class="settings-grid">
       <div class="card settings-panel">
         <h3>profile</h3><p class="hint">Cramchy uses this for greetings and mascot messages.</p>
+        <div class="profile-avatar-setting">
+          <img id="profileAvatarPreview" src="assets/home-girl-cat-smile.png" alt="Default Cramchy illustration" width="72" height="72">
+          <div class="profile-avatar-copy">
+            <strong>profile photo</strong>
+            <p class="hint">Add a photo for your home greeting. Your Cramchy illustration stays as the default.</p>
+            <div class="profile-avatar-actions">
+              <button class="btn" id="chooseProfileAvatarBtn" type="button">choose photo</button>
+              <button class="btn profile-avatar-reset" id="resetProfileAvatarBtn" type="button" disabled>use default</button>
+              <input id="profileAvatarInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+            </div>
+          </div>
+        </div>
         <label for="profileName">what should we call you?</label><input id="profileName" maxlength="40" placeholder="nickname">
         <label for="profileYear">academic year</label><input id="profileYear" maxlength="30" placeholder="2026–2027">
         <label for="profileTerm">current term</label><select id="profileTerm"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select>
@@ -772,6 +784,6 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="cramchy-plant.js?v=2026-10-26-plant-1"></script>
-<script src="app.js?v=2026-10-25-quick-gwa-fireworks-1"></script>
+<script src="app.js?v=2026-12-12-profile-avatar-1"></script>
 </body>
 </html>

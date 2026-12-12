@@ -39,6 +39,38 @@ body{--cramchy-outline:color-mix(in srgb,var(--pink-soft,#f5d3dc) 68%,var(--text
   transform:none!important;
   filter:none!important;
 }
+#view-dashboard .cramchy-home-header .cramchy-home-illustration.has-profile-photo{
+  border-radius:50%!important;
+  object-fit:cover!important;
+}
+#view-dashboard .cramchy-home-header .cramchy-home-logo-zone.has-profile-photo{
+  border-radius:50%!important;
+}
+.profile-avatar-setting{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  margin:0 0 18px;
+  padding:12px;
+  border:1px solid var(--pink-soft,#f5d3dc);
+  border-radius:16px;
+  background:var(--app-bg-2,rgba(255,255,255,.55));
+}
+.profile-avatar-setting>img{
+  flex:none;
+  width:72px;
+  height:72px;
+  object-fit:cover;
+  border:1px solid var(--pink-soft,#f5d3dc);
+  border-radius:50%;
+  background:#fff;
+}
+.profile-avatar-copy{min-width:0;}
+.profile-avatar-copy>strong{color:var(--text-main,#5a3a3f);font-size:.92rem;}
+.profile-avatar-copy .hint{margin:4px 0 9px;}
+.profile-avatar-actions{display:flex;flex-wrap:wrap;gap:8px;}
+.profile-avatar-actions .btn{width:auto;padding:8px 12px;}
+.profile-avatar-actions .profile-avatar-reset:disabled{opacity:.55;cursor:not-allowed;}
 #view-dashboard .cramchy-home-copy.planner-hero-copy{
   display:grid!important;
   grid-template-columns:minmax(0,1fr) auto!important;
@@ -213,8 +245,6 @@ body[data-theme="dark-study"] #view-dashboard .cramchy-home-actions .quick-add-m
     font-size:.8rem!important;
   }
 }
-
-
 /* Phone layout fixes: keep the active Planner grid from inheriting desktop tracks. */
 @media(max-width:760px){
 #view-planner .planner-hero-card{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;min-width:0!important;padding:16px!important}
@@ -894,3 +924,7 @@ body[data-theme="dark-study"] #view-planner :is(.planner-week-event.personal,.pl
 
 /* Use the exact outline token already used by the Home header across Planner. */
 #view-planner{--planner-line:var(--cramchy-outline)!important}
+@media(max-width:420px){
+  .profile-avatar-setting{align-items:flex-start;gap:10px;padding:10px;}
+  .profile-avatar-setting>img{width:58px;height:58px;}
+}
