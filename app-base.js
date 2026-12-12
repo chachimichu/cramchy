@@ -1101,7 +1101,7 @@ function updateTimerDisplay(){
     }
     studyPlant.setRunning(Boolean(timerState.running));
   }
-  document.getElementById('timerRingProgress')?.setAttribute('stroke-dashoffset',String(fraction*100));
+  document.getElementById('timerRingProgress')?.setAttribute('stroke-dashoffset',String(elapsed*100));
   const dial=document.getElementById('timerDial');
   const tickGroup=document.getElementById('timerDialTicks');
   if(tickGroup&&!tickGroup.childElementCount){
