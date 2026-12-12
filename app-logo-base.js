@@ -20,9 +20,9 @@
   function applyHomeLogoRefresh(){
     const brandImg = document.querySelector('.topnav .brand .brand-wordmark');
     if(brandImg){
-      brandImg.src = LOGO_SRC;
-      brandImg.alt = 'Cramchy';
-      brandImg.classList.add('brand-full-logo');
+      brandImg.src = 'assets/navbar-mascot.png';
+      brandImg.alt = 'Cramchy study mascot and wordmark';
+      brandImg.classList.add('brand-full-logo','navbar-brand-lockup');
     }
 
     const home = document.querySelector('#view-dashboard .daily-home');

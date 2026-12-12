@@ -17,14 +17,20 @@ class Element{
 }
 function boot(){
   const elements=new Map(['timerDisplay','timerStartBtn','timerPauseBtn','timerResetBtn','timerSubjectSelect','timerRingProgress','timerDial'].map(id=>[id,new Element()]));
+  elements.set('plantSlot',new Element());
   const presets=[25,45,60].map(mins=>Object.assign(new Element(),{dataset:{mins:String(mins)}}));
-  const listeners={},intervals=new Map(),messages=[];let id=0,failNext=false;
+  const listeners={},intervals=new Map(),messages=[],plantEvents=[];let id=0,failNext=false;
   const defaultState={courses:[{id:'psych',name:'Psychology'}],studyHistory:[],examPeriod:'midterms'};
   const ctx={CramchyStudyTimer:timer,CramchyBackup:backup,state:JSON.parse(values.get(backup.MAIN_KEY)||JSON.stringify(defaultState)),
     Date:class extends Date{static now(){return clock.value;}},
     localStorage:{getItem:key=>values.get(key)??null,setItem:(key,value)=>{if(key===timer.KEY&&failNext){failNext=false;throw Error('QuotaExceededError');}values.set(key,value);},removeItem:key=>values.delete(key)},
     document:{getElementById:id=>elements.get(id),querySelectorAll:()=>presets,addEventListener:(name,fn)=>{listeners[name]=fn;}},
-    window:{addEventListener:(name,fn)=>{listeners[name]=fn;}},
+    window:{addEventListener:(name,fn)=>{listeners[name]=fn;},CramchyPlant:{mount:()=>({
+      bloom:options=>plantEvents.push(['bloom',Boolean(options&&options.silent)]),
+      reset:()=>plantEvents.push(['reset']),
+      setProgress:value=>plantEvents.push(['progress',value]),
+      setRunning:value=>plantEvents.push(['running',value])
+    })}},
     setInterval:fn=>{const i=++id;intervals.set(i,fn);return i;},clearInterval:i=>intervals.delete(i),
     showToast:message=>messages.push(message),chaowiReact(){},cryptoId:()=> 'session-'+clock.value,
     activeAcademicKey:()=> '2026–2027::Term 1',dailyAcademicKey:()=> '2026–2027::Term 1',
@@ -37,16 +43,18 @@ function boot(){
   const end=source.indexOf('\nfunction logStudySession(){',start);
   vm.runInContext(source.slice(start,end)+'\n'+['renderTimerTab','logStudySession','studyHistorySubjectName'].map(appFunction).join('\n'),ctx);
   ctx.renderTimerTab();
-  return {ctx,elements,presets,messages,click:id=>elements.get(id).handlers.click(),
+  return {ctx,elements,presets,messages,plantEvents,click:id=>elements.get(id).handlers.click(),
     tick:()=>{for(const fn of [...intervals.values()])fn();},
     snapshot:()=>plain(vm.runInContext('timerState',ctx)),fail:()=>{failNext=true;},restore:()=>listeners['cramchy:backup-restored']()};
 }
 let app=boot();assert.equal(app.elements.get('timerDisplay').textContent,'25:00');
+assert.deepEqual(app.plantEvents[0],['bloom',true],'A fresh idle timer starts with a fully grown flower, even without study history');
 assert.equal(app.elements.get('timerStartBtn').textContent,'start');
 assert.equal(+app.elements.get('timerRingProgress').attributes['stroke-dashoffset'],0);
 const idleWrites=app.elements.get('timerStartBtn').textWrites;
 app.tick();app.tick();assert.equal(app.elements.get('timerStartBtn').textWrites,idleWrites,'Repeated idle updates must not rewrite the button');
 app.click('timerStartBtn');assert.equal(app.snapshot().running,true);assert(values.has(timer.KEY));
+assert(app.plantEvents.some(event=>event[0]==='reset'),'Starting a new focus session resets the flower to a seedling');
 assert.equal(app.elements.get('timerStartBtn').textContent,'resume');
 const runningWrites=app.elements.get('timerStartBtn').textWrites;
 app.tick();app.tick();assert.equal(app.elements.get('timerStartBtn').textWrites,runningWrites,'Countdown ticks must not rewrite the button');
@@ -86,6 +94,7 @@ assert.equal(sanitized.studyHistory[0].sessionId,record.sessionId);
 assert.equal(sanitized.studyHistory[0].subjectName,'Psychology');
 // Reset discards a partial session and unlocks course/duration controls.
 app.click('timerStartBtn');clock.value+=30000;app.click('timerResetBtn');
+assert.deepEqual(app.plantEvents.slice(-2),[['bloom',true],['running',false]],'Resetting returns the idle timer to a fully grown flower');
 assert.equal(+app.elements.get('timerRingProgress').attributes['stroke-dashoffset'],0);
 assert.equal(app.snapshot().remaining,1500);assert.equal(app.snapshot().session,null);assert.equal(app.ctx.state.studyHistory.length,1);
 assert.equal(app.elements.get('timerSubjectSelect').disabled,false);
