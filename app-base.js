@@ -20,6 +20,8 @@ const SUBJECT_NAME = {};
 EXAMS.forEach(e => SUBJECT_NAME[e.id] = e.name);
 const EXAM_BY_ID = {};
 EXAMS.forEach(e => EXAM_BY_ID[e.id] = e);
+const CUSTOM_BACKGROUND_KEY='cramchyCustomBackground_v1';
+const MAX_CUSTOM_BACKGROUND_LENGTH=2500000;
 
 const quickGwaRules = window.CramchyModules?.quickGwaRules;
 if(!quickGwaRules) throw new Error('Quick GWA rules module failed to initialize.');
@@ -2038,7 +2040,71 @@ function getCramchyGreeting(){
 function applyCramchyPersonalization(){
   document.body.dataset.theme=state?.profile?.theme||'strawberry-milk';
   document.documentElement.dataset.cramchyFontSize=['small','default','large'].includes(state?.profile?.fontSize)?state.profile.fontSize:'default';
+  applyCustomBackground();
   const g=document.getElementById('cramchyGreeting');if(g)g.textContent=getCramchyGreeting();
+}
+function setCustomBackground(photo){
+  const valid=typeof photo==='string'&&photo.length<=MAX_CUSTOM_BACKGROUND_LENGTH&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(photo);
+  if(!valid){
+    document.body.removeAttribute('data-custom-background');
+    document.body.style.removeProperty('--custom-background-photo');
+    return false;
+  }
+  document.body.style.setProperty('--custom-background-photo',`url("${photo}")`);
+  document.body.dataset.customBackground='true';
+  return true;
+}
+function applyCustomBackground(){
+  try{return setCustomBackground(localStorage.getItem(CUSTOM_BACKGROUND_KEY)||'');}
+  catch(error){console.warn('Custom background could not be loaded.',error);return setCustomBackground('');}
+}
+function updateCustomBackgroundSettings(message){
+  const preview=document.getElementById('backgroundPhotoPreview');
+  const image=document.getElementById('backgroundPhotoPreviewImage');
+  const remove=document.getElementById('removeBackgroundPhotoBtn');
+  const status=document.getElementById('backgroundPhotoStatus');
+  let photo='';
+  try{photo=localStorage.getItem(CUSTOM_BACKGROUND_KEY)||'';}
+  catch(error){console.warn('Custom background settings could not be loaded.',error);if(status)status.textContent='Your saved photo could not be loaded.';return;}
+  const valid=setCustomBackground(photo);
+  if(image){if(valid)image.src=photo;else image.removeAttribute('src');}
+  if(preview)preview.hidden=!valid;
+  if(remove)remove.hidden=!valid;
+  if(status)status.textContent=message||(valid?'Your blurred photo is saved on this device.':'Photos are resized and saved privately on this device.');
+}
+function handleCustomBackgroundUpload(event){
+  const input=event.currentTarget,file=input.files?.[0];
+  if(!file)return;
+  const status=document.getElementById('backgroundPhotoStatus');
+  const finish=message=>{if(status)status.textContent=message;input.value='';};
+  if(!file.type.startsWith('image/')){finish('Choose an image file to use as your background.');return;}
+  if(file.size>20*1024*1024){finish('That photo is too large. Choose an image under 20 MB.');return;}
+  if(status)status.textContent='Preparing your photo…';
+  const sourceUrl=URL.createObjectURL(file),image=new Image();
+  const release=()=>URL.revokeObjectURL(sourceUrl);
+  image.onerror=()=>{release();finish('That photo could not be opened. Try another image.');};
+  image.onload=()=>{
+    release();
+    if(!image.naturalWidth||!image.naturalHeight){finish('That photo could not be opened. Try another image.');return;}
+    const scale=Math.min(1,1920/Math.max(image.naturalWidth,image.naturalHeight));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+    canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+    const context=canvas.getContext('2d');
+    if(!context){finish('Your browser could not prepare that photo. Try another image.');return;}
+    let photo;
+    try{context.drawImage(image,0,0,canvas.width,canvas.height);photo=canvas.toDataURL('image/jpeg',.76);}
+    catch(error){console.warn('Custom background photo could not be processed.',error);finish('Your browser could not prepare that photo. Try another image.');return;}
+    if(photo.length>MAX_CUSTOM_BACKGROUND_LENGTH){finish('That photo is still too large after resizing. Try a simpler image.');return;}
+    try{localStorage.setItem(CUSTOM_BACKGROUND_KEY,photo);}
+    catch(error){console.warn('Custom background photo could not be saved.',error);finish('Could not save that photo on this device. Remove another saved photo and try again.');return;}
+    updateCustomBackgroundSettings('Your blurred photo is saved on this device.');
+  };
+  image.src=sourceUrl;
+}
+function clearCustomBackground(){
+  try{localStorage.removeItem(CUSTOM_BACKGROUND_KEY);updateCustomBackgroundSettings('Your default background is back.');}
+  catch(error){console.warn('Custom background photo could not be removed.',error);const status=document.getElementById('backgroundPhotoStatus');if(status)status.textContent='Could not remove the saved photo. Please try again.';}
 }
 function personalizeMascotText(text){
   const n=state?.profile?.name?.trim();return String(text).replaceAll('{name}',n?n.toLowerCase():'girl');
@@ -2064,6 +2130,15 @@ function renderCramchySettings(){
   if(resetAvatar)resetAvatar.disabled=!state.profile.avatar;
   const picker=document.getElementById('settingsThemePicker');
   if(picker){picker.innerHTML=themePickerMarkup(state.profile.theme);picker.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>setThemeChoice(b.dataset.themeChoice,picker)));}
+  const backgroundInput=document.getElementById('backgroundPhotoInput');
+  const chooseBackground=document.getElementById('chooseBackgroundPhotoBtn');
+  const removeBackground=document.getElementById('removeBackgroundPhotoBtn');
+  if(backgroundInput&&chooseBackground&&removeBackground){
+    chooseBackground.onclick=()=>backgroundInput.click();
+    backgroundInput.onchange=handleCustomBackgroundUpload;
+    removeBackground.onclick=clearCustomBackground;
+    updateCustomBackgroundSettings();
+  }
   const fontSize=state.profile.fontSize||'default';
   document.querySelectorAll('[data-font-size-choice]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.fontSizeChoice===fontSize)));
   const showChaowi=document.getElementById('showChaowiToggle');

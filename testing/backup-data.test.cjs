@@ -20,6 +20,7 @@ const source=storage({
   cramchyPlannerEvents_v1:JSON.stringify([{id:'old-event',title:'Legacy event'}]),
   cramchyTermGwaPlanner_v2:JSON.stringify({t1:{mode:'equiv',grade:'4.0',units:3}}),
   cramchyGradesSelectedTerm:'Term 2',
+  cramchyCustomBackground_v1:'data:image/jpeg;base64,/9j/2Q==',
   'sb-project-auth-token':'must-never-be-exported'
 });
 const exported=JSON.parse(JSON.stringify(backup.create(state,source)));
@@ -42,7 +43,8 @@ assert.equal(JSON.parse(source.getItem('cramchyPlannerEvents_v2'))[0].id,'event'
 assert.equal(JSON.parse(source.getItem('cramchyTermGwaPlanner_v2')).t1.grade,'4.0');
 for(const malformed of [null,[],{}, {format:'cramchy-backup',version:2,state,localData:{}},
   {...exported,state:{}}, {...exported,localData:{...exported.localData,cramchyPlannerEvents_v2:'{}'}},
-  {...exported,localData:{...exported.localData,cramchyTermGwaPlanner_v2:'bad json'}}]){
+  {...exported,localData:{...exported.localData,cramchyTermGwaPlanner_v2:'bad json'}},
+  {...exported,localData:{...exported.localData,cramchyCustomBackground_v1:'javascript:alert(1)'}}]){
   assert.throws(()=>backup.decode(malformed));
 }
 // Simulated quota failure after the main state write rolls every field back.
