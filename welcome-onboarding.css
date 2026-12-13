@@ -214,3 +214,39 @@ body[data-theme="dark-study"] .cramchy-onboard-card{--onboard-ink:#f2e8ed;--onbo
 
 /* Keep theme names intact and wrap only between words. */
 .cramchy-onboard-card .theme-name{overflow-wrap:normal;word-break:normal;hyphens:none}
+
+/* Mobile onboarding: prevent global dialog rules from stretching the Chaowi checkbox
+   and keep the theme grid even on narrow phones. */
+@media(max-width:760px){
+  .cramchy-onboard-card .onboard-chaowi-setting{
+    width:100%;
+    min-height:44px;
+    align-items:center;
+  }
+  .cramchy-onboard-card .onboard-chaowi-setting input[type="checkbox"]{
+    width:20px!important;
+    height:20px!important;
+    min-width:20px!important;
+    min-height:20px!important;
+    flex:0 0 20px;
+  }
+  .cramchy-onboard-card .onboard-chaowi-copy{
+    min-width:0;
+    flex:1 1 auto;
+  }
+}
+@media(max-width:420px){
+  .cramchy-onboard-card .theme-picker{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  .cramchy-onboard-card .theme-choice{
+    min-height:62px;
+  }
+  .cramchy-onboard-card .theme-art{
+    width:29px;
+    height:26px;
+  }
+  .cramchy-onboard-card .onboard-chaowi-setting{
+    padding:9px 11px;
+  }
+}
