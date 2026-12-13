@@ -476,8 +476,7 @@
 
 
   <section class="view" id="view-tasks">
-    <h2 style="color:var(--red-deep);margin-bottom:5px;text-align:center;">my tasks</h2>
-    <p class="small-note" style="text-align:center;margin-bottom:16px;">your quizzes, study blocks, and deadlines—one checklist, connected to Planner.</p>
+    <h2 class="tasks-view-title">my tasks</h2>
     <div class="card"><button type="button" class="btn shared-task-add" id="sharedTaskAdd">+ add to my checklist</button><div id="cramchyTaskList"></div><div class="add-row"><input type="text" id="cramchyTaskInput" placeholder="add something you need to do..."><button class="btn" id="cramchyAddTaskBtn">+ Add</button></div></div>
   </section>
 
@@ -574,7 +573,7 @@
             <div class="background-photo-control">
               <label for="backgroundPhotoFontColor">font color</label>
               <div class="background-photo-color-row"><input id="backgroundPhotoFontColor" type="color" value="#5a3a3f" aria-describedby="backgroundPhotoFontColorHint"><span id="backgroundPhotoFontColorSample">Sample text</span><button class="btn ghost" id="resetBackgroundPhotoFontColorBtn" type="button">use theme color</button></div>
-              <p class="hint" id="backgroundPhotoFontColorHint">Changes the main app text color while your photo is active.</p>
+              <p class="hint" id="backgroundPhotoFontColorHint">Changes page text outside cards while your photo is active.</p>
             </div>
           </div>
           <div class="background-photo-actions"><button class="btn secondary" id="chooseBackgroundPhotoBtn" type="button" aria-controls="backgroundPhotoInput">choose a photo</button><button class="btn ghost" id="removeBackgroundPhotoBtn" type="button" hidden>use default background</button></div>

@@ -1,5 +1,5 @@
 @import url("styles-base.css?v=2026-12-13-donation-support-1");
-@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 
 :root{
   --planner-deep:#5a2432;
@@ -227,8 +227,8 @@ body[data-custom-background]{
   isolation:isolate;
   background:transparent!important;
 }
-body[data-custom-background][data-background-font-color]{
-  --text-main:var(--custom-background-font-color);
+body[data-custom-background][data-background-font-color] :not(.card *):not([class*="card"] *):not(.daily-stat *):not(.closest-exam *):not(.planner-today *):not(.planner-tasks *):not(.planner-agenda-item *):not(.planner-empty *):is(h1,h2,h3,h4,p,.small-note,.section-title,.big-greeting,.daily-meta){
+  color:var(--custom-background-font-color)!important;
 }
 body[data-custom-background]::before{
   content:"";
@@ -255,8 +255,8 @@ body[data-theme="dark-study"][data-custom-background]::before{
   border-radius:16px;
   background:var(--pink-cream);
 }
-.background-photo-setting,.background-photo-setting *{font-family:var(--font-display)!important}
-.background-photo-copy h4{color:var(--red-deep);font-size:.95rem}
+.background-photo-setting :is(p,button,input,label,output,span){font-family:'Inter',var(--font-ui),system-ui,sans-serif!important}
+.background-photo-copy h4{color:var(--red-deep);font-family:var(--font-display)!important;font-size:.95rem}
 .background-photo-copy .hint,.background-photo-status{margin:4px 0 0}
 .background-photo-preview{
   height:96px;
@@ -284,6 +284,7 @@ body[data-theme="dark-study"][data-custom-background]::before{
 .background-photo-actions{display:flex;gap:8px;flex-wrap:wrap}
 .background-photo-actions button{margin:0}
 .background-photo-status{min-height:1em}
+#view-tasks .tasks-view-title{margin:0 0 16px;text-align:left;font-family:var(--font-display)!important;font-size:clamp(2rem,4vw,2.7rem);line-height:1.08;color:var(--red-deep)}
 
 #cramchyTaskList .tw-status button:focus-visible,
 #view-planner .planner-tabs button:focus-visible,
