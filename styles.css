@@ -256,7 +256,7 @@ body[data-theme="dark-study"][data-custom-background]::before{
   background:var(--pink-cream);
 }
 .background-photo-setting :is(p,button,input,label,output,span){font-family:var(--font-ui)!important}
-.background-photo-copy h4{color:var(--red-deep);font-family:var(--font-display)!important;font-size:.95rem}
+.background-photo-copy h4,.background-photo-control>label,.font-size-setting .font-size-setting-copy h4{color:var(--red-deep);font-family:var(--font-display)!important;font-size:1.17em;font-weight:700}
 .background-photo-copy .hint,.background-photo-status{margin:4px 0 0}
 .background-photo-preview{
   height:96px;
@@ -274,7 +274,6 @@ body[data-theme="dark-study"][data-custom-background]::before{
 }
 .background-photo-controls{display:grid;gap:12px}
 .background-photo-control{display:grid;gap:6px}
-.background-photo-control>label{color:var(--red-deep);font-size:.82rem;font-weight:700}
 .background-photo-range{display:flex;align-items:center;gap:12px}
 .background-photo-range input[type=range]{width:100%;margin:0;accent-color:var(--red-berry)}
 .background-photo-range output{min-width:42px;text-align:right;color:var(--text-soft);font-weight:600}
