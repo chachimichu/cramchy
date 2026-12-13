@@ -563,8 +563,9 @@
         <div class="theme-picker" id="settingsThemePicker"></div>
         <section class="background-photo-setting" aria-labelledby="backgroundPhotoTitle">
           <div class="background-photo-copy"><h4 id="backgroundPhotoTitle">background photo</h4><p class="hint">Add a soft, blurred photo behind your study space. It stays on this device.</p></div>
-          <div class="background-photo-preview" id="backgroundPhotoPreview" hidden><img id="backgroundPhotoPreviewImage" alt="Preview of your blurred background photo"></div>
           <input id="backgroundPhotoInput" type="file" accept="image/*" hidden>
+          <div class="background-photo-actions"><button class="btn secondary" id="chooseBackgroundPhotoBtn" type="button" aria-controls="backgroundPhotoInput">choose a photo</button><button class="btn ghost" id="removeBackgroundPhotoBtn" type="button" hidden>use default background</button></div>
+          <div class="background-photo-preview" id="backgroundPhotoPreview" hidden><img id="backgroundPhotoPreviewImage" alt="Preview of your blurred background photo"></div>
           <div class="background-photo-controls">
             <div class="background-photo-control">
               <label for="backgroundPhotoBlur">blur strength</label>
@@ -576,7 +577,6 @@
               <p class="hint" id="backgroundPhotoFontColorHint">Changes page text outside cards while your photo is active.</p>
             </div>
           </div>
-          <div class="background-photo-actions"><button class="btn secondary" id="chooseBackgroundPhotoBtn" type="button" aria-controls="backgroundPhotoInput">choose a photo</button><button class="btn ghost" id="removeBackgroundPhotoBtn" type="button" hidden>use default background</button></div>
           <p class="background-photo-status hint" id="backgroundPhotoStatus" role="status" aria-live="polite">Photos are resized and saved privately on this device.</p>
         </section>
         <div class="font-size-setting"><div class="font-size-setting-copy"><h4>text size</h4><p>Adjust reading size across Cramchy.</p></div><div class="font-size-options" id="fontSizeOptions" role="group" aria-label="Text size"><button class="font-size-option" type="button" data-font-size-choice="small" aria-pressed="false"><span class="font-size-sample is-small" aria-hidden="true">Aa</span><span>small</span></button><button class="font-size-option" type="button" data-font-size-choice="default" aria-pressed="true"><span class="font-size-sample is-default" aria-hidden="true">Aa</span><span>default</span></button><button class="font-size-option" type="button" data-font-size-choice="large" aria-pressed="false"><span class="font-size-sample is-large" aria-hidden="true">Aa</span><span>large</span></button></div></div>
