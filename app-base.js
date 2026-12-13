@@ -21,7 +21,10 @@ EXAMS.forEach(e => SUBJECT_NAME[e.id] = e.name);
 const EXAM_BY_ID = {};
 EXAMS.forEach(e => EXAM_BY_ID[e.id] = e);
 const CUSTOM_BACKGROUND_KEY='cramchyCustomBackground_v1';
+const CUSTOM_BACKGROUND_PREFERENCES_KEY='cramchyCustomBackgroundPrefs_v1';
 const MAX_CUSTOM_BACKGROUND_LENGTH=2500000;
+const DEFAULT_CUSTOM_BACKGROUND_BLUR=8;
+const MAX_CUSTOM_BACKGROUND_BLUR=20;
 
 const quickGwaRules = window.CramchyModules?.quickGwaRules;
 if(!quickGwaRules) throw new Error('Quick GWA rules module failed to initialize.');
@@ -2047,30 +2050,113 @@ function setCustomBackground(photo){
   const valid=typeof photo==='string'&&photo.length<=MAX_CUSTOM_BACKGROUND_LENGTH&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(photo);
   if(!valid){
     document.body.removeAttribute('data-custom-background');
+    document.body.removeAttribute('data-background-font-color');
     document.body.style.removeProperty('--custom-background-photo');
+    document.body.style.removeProperty('--custom-background-blur');
+    document.body.style.removeProperty('--custom-background-font-color');
     return false;
   }
   document.body.style.setProperty('--custom-background-photo',`url("${photo}")`);
   document.body.dataset.customBackground='true';
+  applyCustomBackgroundPreferences();
   return true;
+}
+function getCustomBackgroundPreferences(){
+  const preferences={blur:DEFAULT_CUSTOM_BACKGROUND_BLUR,fontColor:null};
+  try{
+    const raw=localStorage.getItem(CUSTOM_BACKGROUND_PREFERENCES_KEY);
+    if(!raw)return preferences;
+    const stored=JSON.parse(raw);
+    if(!stored||typeof stored!=='object'||Array.isArray(stored))return preferences;
+    if(Number.isInteger(stored.blur)&&stored.blur>=0&&stored.blur<=MAX_CUSTOM_BACKGROUND_BLUR)preferences.blur=stored.blur;
+    if(stored.fontColor===null||typeof stored.fontColor==='string'&&/^#[0-9a-f]{6}$/i.test(stored.fontColor))preferences.fontColor=stored.fontColor;
+  }catch(error){console.warn('Custom background preferences could not be loaded.',error);}
+  return preferences;
+}
+function getThemeFontColor(){
+  const color=getComputedStyle(document.body).getPropertyValue('--text-main').trim();
+  return /^#[0-9a-f]{6}$/i.test(color)?color:'#5a3a3f';
+}
+function applyCustomBackgroundPreferences(preferences=getCustomBackgroundPreferences()){
+  if(document.body.dataset.customBackground!=='true')return;
+  document.body.style.setProperty('--custom-background-blur',`${preferences.blur}px`);
+  if(preferences.fontColor){
+    document.body.dataset.backgroundFontColor='true';
+    document.body.style.setProperty('--custom-background-font-color',preferences.fontColor);
+  }else{
+    document.body.removeAttribute('data-background-font-color');
+    document.body.style.removeProperty('--custom-background-font-color');
+  }
 }
 function applyCustomBackground(){
   try{return setCustomBackground(localStorage.getItem(CUSTOM_BACKGROUND_KEY)||'');}
   catch(error){console.warn('Custom background could not be loaded.',error);return setCustomBackground('');}
+}
+function saveCustomBackgroundPreferences(updates,message){
+  const preferences={...getCustomBackgroundPreferences(),...updates};
+  try{
+    localStorage.setItem(CUSTOM_BACKGROUND_PREFERENCES_KEY,JSON.stringify(preferences));
+    applyCustomBackgroundPreferences(preferences);
+    updateCustomBackgroundSettings(message||'Background preferences saved on this device.');
+    return true;
+  }catch(error){
+    console.warn('Custom background preferences could not be saved.',error);
+    const status=document.getElementById('backgroundPhotoStatus');
+    if(status)status.textContent='Could not save your background preferences. Please try again.';
+    return false;
+  }
 }
 function updateCustomBackgroundSettings(message){
   const preview=document.getElementById('backgroundPhotoPreview');
   const image=document.getElementById('backgroundPhotoPreviewImage');
   const remove=document.getElementById('removeBackgroundPhotoBtn');
   const status=document.getElementById('backgroundPhotoStatus');
+  const blur=document.getElementById('backgroundPhotoBlur');
+  const blurValue=document.getElementById('backgroundPhotoBlurValue');
+  const fontColor=document.getElementById('backgroundPhotoFontColor');
+  const fontColorSample=document.getElementById('backgroundPhotoFontColorSample');
   let photo='';
   try{photo=localStorage.getItem(CUSTOM_BACKGROUND_KEY)||'';}
   catch(error){console.warn('Custom background settings could not be loaded.',error);if(status)status.textContent='Your saved photo could not be loaded.';return;}
   const valid=setCustomBackground(photo);
+  const preferences=getCustomBackgroundPreferences();
+  if(blur)blur.value=String(preferences.blur);
+  if(blurValue)blurValue.textContent=`${preferences.blur}px`;
+  if(fontColor)fontColor.value=preferences.fontColor||getThemeFontColor();
+  if(fontColorSample)fontColorSample.style.color=preferences.fontColor||getThemeFontColor();
   if(image){if(valid)image.src=photo;else image.removeAttribute('src');}
   if(preview)preview.hidden=!valid;
   if(remove)remove.hidden=!valid;
   if(status)status.textContent=message||(valid?'Your blurred photo is saved on this device.':'Photos are resized and saved privately on this device.');
+}
+function handleCustomBackgroundBlurChange(event){
+  const blur=Number(event.currentTarget.value),blurValue=document.getElementById('backgroundPhotoBlurValue');
+  if(!Number.isInteger(blur)||blur<0||blur>MAX_CUSTOM_BACKGROUND_BLUR)return;
+  if(blurValue)blurValue.textContent=`${blur}px`;
+  saveCustomBackgroundPreferences({blur});
+}
+function previewCustomBackgroundBlurChange(event){
+  const blur=Number(event.currentTarget.value),blurValue=document.getElementById('backgroundPhotoBlurValue');
+  if(!Number.isInteger(blur)||blur<0||blur>MAX_CUSTOM_BACKGROUND_BLUR)return;
+  if(blurValue)blurValue.textContent=`${blur}px`;
+  if(document.body.dataset.customBackground==='true')document.body.style.setProperty('--custom-background-blur',`${blur}px`);
+}
+function handleCustomBackgroundFontColorChange(event){
+  const fontColor=event.currentTarget.value;
+  if(/^#[0-9a-f]{6}$/i.test(fontColor))saveCustomBackgroundPreferences({fontColor});
+}
+function previewCustomBackgroundFontColorChange(event){
+  const fontColor=event.currentTarget.value;
+  if(!/^#[0-9a-f]{6}$/i.test(fontColor))return;
+  const sample=document.getElementById('backgroundPhotoFontColorSample');
+  if(sample)sample.style.color=fontColor;
+  if(document.body.dataset.customBackground==='true'){
+    document.body.dataset.backgroundFontColor='true';
+    document.body.style.setProperty('--custom-background-font-color',fontColor);
+  }
+}
+function resetCustomBackgroundFontColor(){
+  saveCustomBackgroundPreferences({fontColor:null},'Font color now follows your theme.');
 }
 function handleCustomBackgroundUpload(event){
   const input=event.currentTarget,file=input.files?.[0];
@@ -2099,6 +2185,7 @@ function handleCustomBackgroundUpload(event){
     try{localStorage.setItem(CUSTOM_BACKGROUND_KEY,photo);}
     catch(error){console.warn('Custom background photo could not be saved.',error);finish('Could not save that photo on this device. Remove another saved photo and try again.');return;}
     updateCustomBackgroundSettings('Your blurred photo is saved on this device.');
+    input.value='';
   };
   image.src=sourceUrl;
 }
@@ -2114,6 +2201,8 @@ function themePickerMarkup(selected){
 }
 function setThemeChoice(theme,root=document){
   state.profile.theme=theme;document.body.dataset.theme=theme;
+  applyCustomBackground();
+  updateCustomBackgroundSettings();
   root.querySelectorAll?.('[data-theme-choice]').forEach(b=>{const selected=b.dataset.themeChoice===theme;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));});
   saveState();
 }
@@ -2133,10 +2222,16 @@ function renderCramchySettings(){
   const backgroundInput=document.getElementById('backgroundPhotoInput');
   const chooseBackground=document.getElementById('chooseBackgroundPhotoBtn');
   const removeBackground=document.getElementById('removeBackgroundPhotoBtn');
+  const backgroundBlur=document.getElementById('backgroundPhotoBlur');
+  const backgroundFontColor=document.getElementById('backgroundPhotoFontColor');
+  const resetBackgroundFontColor=document.getElementById('resetBackgroundPhotoFontColorBtn');
   if(backgroundInput&&chooseBackground&&removeBackground){
     chooseBackground.onclick=()=>backgroundInput.click();
     backgroundInput.onchange=handleCustomBackgroundUpload;
     removeBackground.onclick=clearCustomBackground;
+    if(backgroundBlur){backgroundBlur.oninput=previewCustomBackgroundBlurChange;backgroundBlur.onchange=handleCustomBackgroundBlurChange;}
+    if(backgroundFontColor){backgroundFontColor.oninput=previewCustomBackgroundFontColorChange;backgroundFontColor.onchange=handleCustomBackgroundFontColorChange;}
+    if(resetBackgroundFontColor)resetBackgroundFontColor.onclick=resetCustomBackgroundFontColor;
     updateCustomBackgroundSettings();
   }
   const fontSize=state.profile.fontSize||'default';

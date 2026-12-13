@@ -566,6 +566,17 @@
           <div class="background-photo-copy"><h4 id="backgroundPhotoTitle">background photo</h4><p class="hint">Add a soft, blurred photo behind your study space. It stays on this device.</p></div>
           <div class="background-photo-preview" id="backgroundPhotoPreview" hidden><img id="backgroundPhotoPreviewImage" alt="Preview of your blurred background photo"></div>
           <input id="backgroundPhotoInput" type="file" accept="image/*" hidden>
+          <div class="background-photo-controls">
+            <div class="background-photo-control">
+              <label for="backgroundPhotoBlur">blur strength</label>
+              <div class="background-photo-range"><input id="backgroundPhotoBlur" type="range" min="0" max="20" step="1" value="8" aria-describedby="backgroundPhotoBlurValue"><output id="backgroundPhotoBlurValue" for="backgroundPhotoBlur">8px</output></div>
+            </div>
+            <div class="background-photo-control">
+              <label for="backgroundPhotoFontColor">font color</label>
+              <div class="background-photo-color-row"><input id="backgroundPhotoFontColor" type="color" value="#5a3a3f" aria-describedby="backgroundPhotoFontColorHint"><span id="backgroundPhotoFontColorSample">Sample text</span><button class="btn ghost" id="resetBackgroundPhotoFontColorBtn" type="button">use theme color</button></div>
+              <p class="hint" id="backgroundPhotoFontColorHint">Changes the main app text color while your photo is active.</p>
+            </div>
+          </div>
           <div class="background-photo-actions"><button class="btn secondary" id="chooseBackgroundPhotoBtn" type="button" aria-controls="backgroundPhotoInput">choose a photo</button><button class="btn ghost" id="removeBackgroundPhotoBtn" type="button" hidden>use default background</button></div>
           <p class="background-photo-status hint" id="backgroundPhotoStatus" role="status" aria-live="polite">Photos are resized and saved privately on this device.</p>
         </section>

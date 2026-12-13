@@ -21,11 +21,15 @@ const source=storage({
   cramchyTermGwaPlanner_v2:JSON.stringify({t1:{mode:'equiv',grade:'4.0',units:3}}),
   cramchyGradesSelectedTerm:'Term 2',
   cramchyCustomBackground_v1:'data:image/jpeg;base64,/9j/2Q==',
+  cramchyCustomBackgroundPrefs_v1:JSON.stringify({blur:12,fontColor:'#aa22cc'}),
   'sb-project-auth-token':'must-never-be-exported'
 });
 const exported=JSON.parse(JSON.stringify(backup.create(state,source)));
 assert(!JSON.stringify(exported).includes('must-never-be-exported'));
 const decoded=backup.decode(exported);
+const olderBackgroundBackup={...exported,localData:{...exported.localData}};
+delete olderBackgroundBackup.localData.cramchyCustomBackgroundPrefs_v1;
+assert.equal(Object.prototype.hasOwnProperty.call(backup.decode(olderBackgroundBackup).extras,'cramchyCustomBackgroundPrefs_v1'),false);
 const destination=storage();
 backup.restore(destination,decoded.state,decoded.extras);
 assert.deepEqual(JSON.parse(destination.getItem(backup.MAIN_KEY)),state);
@@ -44,7 +48,8 @@ assert.equal(JSON.parse(source.getItem('cramchyTermGwaPlanner_v2')).t1.grade,'4.
 for(const malformed of [null,[],{}, {format:'cramchy-backup',version:2,state,localData:{}},
   {...exported,state:{}}, {...exported,localData:{...exported.localData,cramchyPlannerEvents_v2:'{}'}},
   {...exported,localData:{...exported.localData,cramchyTermGwaPlanner_v2:'bad json'}},
-  {...exported,localData:{...exported.localData,cramchyCustomBackground_v1:'javascript:alert(1)'}}]){
+  {...exported,localData:{...exported.localData,cramchyCustomBackground_v1:'javascript:alert(1)'}},
+  {...exported,localData:{...exported.localData,cramchyCustomBackgroundPrefs_v1:JSON.stringify({blur:99,fontColor:'red'})}}]){
   assert.throws(()=>backup.decode(malformed));
 }
 // Simulated quota failure after the main state write rolls every field back.

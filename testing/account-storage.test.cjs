@@ -24,14 +24,16 @@ async function boot(values,user=null,{failKey=null,authError=false}={}){
   return {window,localStorage,otherStorage,error,clients,get reloads(){return reloads;},auth:(id,event='SIGNED_IN')=>authChange(event,id?{user:{id}}:null),flushTimers:()=>timers.splice(0).forEach(cb=>cb())};
 }
 (async()=>{
-  const values=new Map([[MAIN,'guest academic data'],[PLANNER,'guest events'],['cramchyCustomBackground_v1','guest background'],['sb-auth-token','private token']]);
+  const values=new Map([[MAIN,'guest academic data'],[PLANNER,'guest events'],['cramchyCustomBackground_v1','guest background'],['cramchyCustomBackgroundPrefs_v1','guest background preferences'],['sb-auth-token','private token']]);
   let h=await boot(values);
   assert.equal(h.localStorage.getItem(MAIN),'guest academic data');assert.equal(h.localStorage.getItem(PLANNER),'guest events');
   assert.equal(h.localStorage.getItem('cramchyCustomBackground_v1'),'guest background');
+  assert.equal(h.localStorage.getItem('cramchyCustomBackgroundPrefs_v1'),'guest background preferences');
   assert.equal(values.get(MAIN),undefined);assert.equal(values.get('sb-auth-token'),'private token');assert.equal(h.clients,1);
   h.localStorage.setItem('cramchyStudyTimer_v1','guest timer');
-  h=await boot(values,'a');assert.equal(h.localStorage.getItem(MAIN),null);assert.equal(h.localStorage.getItem(PLANNER),null);assert.equal(h.localStorage.getItem('cramchyCustomBackground_v1'),null);
+  h=await boot(values,'a');assert.equal(h.localStorage.getItem(MAIN),null);assert.equal(h.localStorage.getItem(PLANNER),null);assert.equal(h.localStorage.getItem('cramchyCustomBackground_v1'),null);assert.equal(h.localStorage.getItem('cramchyCustomBackgroundPrefs_v1'),null);
   h.localStorage.setItem('cramchyCustomBackground_v1','A background');
+  h.localStorage.setItem('cramchyCustomBackgroundPrefs_v1','A background preferences');
   h.localStorage.setItem(MAIN,'A academic data');h.localStorage.setItem(PLANNER,'A events');h.localStorage.setItem('cramchyRecoveryBackup_v1','A recovery');
   h.localStorage.setItem('cramchyTrackerSync_v1','A baseline');
   h.auth('a','TOKEN_REFRESHED');h.flushTimers();assert.equal(h.reloads,0);
@@ -39,9 +41,9 @@ async function boot(values,user=null,{failKey=null,authError=false}={}){
   h.auth(null,'SIGNED_OUT');h.flushTimers();assert.equal(h.reloads,1);
   assert.throws(()=>h.localStorage.setItem(MAIN,'wrong account'),/changing/);
   h=await boot(values);assert.equal(h.localStorage.getItem(MAIN),'guest academic data');assert.equal(h.localStorage.getItem('cramchyStudyTimer_v1'),'guest timer');
-  h=await boot(values,'b');assert.equal(h.localStorage.getItem(MAIN),null);assert.equal(h.localStorage.getItem('cramchyRecoveryBackup_v1'),null);assert.equal(h.localStorage.getItem('cramchyTrackerSync_v1'),null);assert.equal(h.localStorage.getItem('cramchyCustomBackground_v1'),null);
+  h=await boot(values,'b');assert.equal(h.localStorage.getItem(MAIN),null);assert.equal(h.localStorage.getItem('cramchyRecoveryBackup_v1'),null);assert.equal(h.localStorage.getItem('cramchyTrackerSync_v1'),null);assert.equal(h.localStorage.getItem('cramchyCustomBackground_v1'),null);assert.equal(h.localStorage.getItem('cramchyCustomBackgroundPrefs_v1'),null);
   h.localStorage.setItem(MAIN,'B academic data');h.localStorage.setItem('cramchyStudyTimer_v1','B timer');
-  h=await boot(values,'a');assert.equal(h.localStorage.getItem(MAIN),'A pending edit');assert.equal(h.localStorage.getItem(PLANNER),'A events');assert.equal(h.localStorage.getItem('cramchyCustomBackground_v1'),'A background');
+  h=await boot(values,'a');assert.equal(h.localStorage.getItem(MAIN),'A pending edit');assert.equal(h.localStorage.getItem(PLANNER),'A events');assert.equal(h.localStorage.getItem('cramchyCustomBackground_v1'),'A background');assert.equal(h.localStorage.getItem('cramchyCustomBackgroundPrefs_v1'),'A background preferences');
   assert.equal(h.localStorage.getItem('cramchyStudyTimer_v1'),null);
   const exported=backup.create({subjects:{},missions:[],studyHistory:[]},h.localStorage);
   assert.equal(exported.localData[PLANNER],'A events');assert.equal(exported.localData.cramchyStudyTimer_v1,null);
