@@ -11,7 +11,7 @@ assert.equal(math.period([{category:'ww',score:0,total:20}],w).value,0);
 assert.equal(math.period(all,{...w,exam:50}).value,null);assert.equal(math.period(all,{...w,ww:-30,exam:100}).validWeights,false);
 assert.equal(math.period([{category:'exam',score:80,total:100}],{ww:0,pt:0,attendance:0,exam:100}).complete,true);
 assert.equal(math.period([{category:'ww',score:5,total:0}],w).invalid,1);
-assert.equal(math.equivalent(95.49),'3.5');assert.equal(math.equivalent(95.5),'4.0');assert.equal(math.equivalent(71.5),'2.0');assert.equal(math.equivalent(71.49),'R');
+assert.equal(math.equivalent(95.49),'3.5');assert.equal(math.equivalent(95.5),'4.0');assert.equal(math.equivalent(71.5),'2.0');assert.equal(math.equivalent(71.49),'1.5');assert.equal(math.equivalent(65.5),'1.5');assert.equal(math.equivalent(65.49),'1.0');assert.equal(math.equivalent(59.5),'1.0');assert.equal(math.equivalent(59.49),'R');
 assert(math.validate('Quiz','','20'));assert(math.validate('Quiz','21','20'));assert.equal(math.validate('Quiz','21','20',true),'');assert.equal(math.validate('Quiz','0','20'),'');assert(math.validate('','18','20'));assert(math.validate('Quiz','5','0'));
 const copy=JSON.stringify(all);math.period(all,w);assert.equal(JSON.stringify(all),copy,'Insights must not rewrite saved assessments');
 console.log('Grade insights: points aggregation, weighting, completeness, equivalents, period combination, validation and preservation passed.');

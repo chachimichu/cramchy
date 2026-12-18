@@ -2749,7 +2749,7 @@ function termGrade(courseId,period,hypothetical=null){
   Object.keys(GRADE_CATEGORIES).forEach(key=>{const extra=hypothetical&&hypothetical.category===key?hypothetical.pct:null;const st=categoryStats(courseId,period,key,extra);if(st.pct!==null){sum+=st.pct*(scheme[key]||0);used+=scheme[key]||0;}});
   return used>0?sum/used:null;
 }
-function gradePoint(p){if(p===null||!Number.isFinite(p))return null;const rounded=Math.round(p);if(rounded>=96)return '4.0';if(rounded>=90)return '3.5';if(rounded>=84)return '3.0';if(rounded>=78)return '2.5';if(rounded>=72)return '2.0';return 'R';}
+function gradePoint(p){if(p===null||!Number.isFinite(p))return null;const rounded=Math.round(p);if(rounded>=96)return '4.0';if(rounded>=90)return '3.5';if(rounded>=84)return '3.0';if(rounded>=78)return '2.5';if(rounded>=72)return '2.0';if(rounded>=66)return '1.5';if(rounded>=60)return '1.0';return 'R';}
 function overallGrade(courseId){const m=termGrade(courseId,'midterms'),f=termGrade(courseId,'finals');if(m!==null&&f!==null)return (m+f)/2;if(m!==null)return m;if(f!==null)return f;return null;}
 function fmtPct(p){return p===null||!Number.isFinite(p)?'—':`${p.toFixed(2)}%`;}
 function assessmentPct(a){return Number(a.total)>0?Number(a.score)/Number(a.total)*100:0;}
@@ -4080,7 +4080,7 @@ function askGradeQuery(raw,course=null){
   if(/\b(drag|dragging|weakest|pulling|bring.*down|why.*grade|lowering)\b/.test(q))return askWeakestCategory(course||askCurrentCourses().find(c=>c.id===askCramchyContext.lastCourseId));
   if(/\b(highest|best grade|doing best)\b/.test(q))return askGradeRanking('highest');if(/\b(lowest grade|worst grade|doing worst)\b/.test(q))return askGradeRanking('lowest');
   const categories=[['ww',/\b(quiz|quizzes|written work|written works)\b/],['pt',/\b(enabling activit|performance task)\b/],['attendance',/\battendance\b/],['exam',/\bmajor exam\b/]];for(const [key,re] of categories)if(re.test(q))return askCategoryGrade(course,key,period);
-  if(/\b(pass|passing|am i okay)\b/.test(q)&&course){const g=overallGrade(course.id);if(g===null)return `I don't have enough scores to judge ${course.name} yet.`;return g>=72?`Based on the scores entered, ${course.name} is currently ${fmtPct(g)} — above the R range.`:`Based on the scores entered, ${course.name} is currently ${fmtPct(g)}, which falls in the R range in your saved scale.`;}
+  if(/\b(pass|passing|am i okay)\b/.test(q)&&course){const g=overallGrade(course.id);if(g===null)return `I don't have enough scores to judge ${course.name} yet.`;return Math.round(g)>=60?`Based on the scores entered, ${course.name} is currently ${fmtPct(g)} — above the R range.`:`Based on the scores entered, ${course.name} is currently ${fmtPct(g)}, which falls in the R range in your saved scale.`;}
   return course?askCourseStanding(course):askAllStandings();
 }
 
@@ -4569,7 +4569,7 @@ function askWeakestCategory(course,period=null,strongest=false){
   const scheme=courseScheme(course);let chosen=null;Object.keys(GRADE_CATEGORIES).forEach(key=>{const st=categoryStats(course.id,period,key);if(st.pct===null)return;const drag=(100-st.pct)*(scheme[key]||0)/100;const value=strongest?st.pct:drag;if(!chosen||(strongest?value>chosen.value:value>chosen.value))chosen={key,pct:st.pct,value,weight:scheme[key]||0};});
   if(!chosen)return `I don't have enough category scores yet to compare ${course.name}.`;const name=courseCategoryNames(course)[chosen.key];return strongest?`Your strongest ${period} category in ${course.name} is ${name} at ${fmtPct(chosen.pct)}.`:`For ${course.name}, the biggest drag in your ${period} estimate is ${name} at ${fmtPct(chosen.pct)}. It carries ${chosen.weight}% of the term grade.`;
 }
-function askNextGradeThreshold(g){if(g<72)return 72;if(g<78)return 78;if(g<84)return 84;if(g<90)return 90;if(g<96)return 96;return null;}
+function askNextGradeThreshold(g){if(g<60)return 60;if(g<66)return 66;if(g<72)return 72;if(g<78)return 78;if(g<84)return 84;if(g<90)return 90;if(g<96)return 96;return null;}
 function askGradeQuery(raw,course=null){
   const q=askNormalize(raw),explicitPeriod=askPeriodFromQuery(raw);let period=explicitPeriod;
   if(!period&&askCramchyContext.lastIntent==='grade'&&/\b(it|that grade|that course|what about|how about|dragging|strongest|weakest)\b/.test(q))period=askCramchyContext.lastPeriod;
@@ -4585,7 +4585,7 @@ function askGradeQuery(raw,course=null){
   const categories=[['ww',/\b(quiz|quizzes|written work|written works)\b/],['pt',/\b(enabling activit|performance task)\b/],['attendance',/\battendance\b/],['exam',/\bmajor exam\b/]];for(const [key,re] of categories)if(re.test(q))return askCategoryGrade(course,key,period);
   if(course&&/\b(how far|need to reach|away from)\b/.test(q)){const g=overallGrade(course.id);if(g===null)return `I don't have enough scores for ${course.name} yet.`;let target=null;if(/\b4(?:\.0)?\b/.test(q))target=96;else if(/\b3\.5\b/.test(q))target=90;else{const m=q.match(/\b(7[2-9]|8\d|9\d|100)\b/);if(m)target=Number(m[1]);}if(target!==null){const gap=Math.max(0,target-g);return gap===0?`${course.name} is already at or above ${target}%.`:`${course.name} is ${gap.toFixed(2)} percentage point${gap===1?'':'s'} below ${target}% based on the scores entered.`;}}
   if(/\b(closest.*next grade|closest.*grade bracket|next grade bracket)\b/.test(q)){const rows=askCurrentCourses().map(c=>({c,g:overallGrade(c.id)})).filter(x=>x.g!==null).map(x=>({...x,t:askNextGradeThreshold(x.g)})).filter(x=>x.t!==null).map(x=>({...x,gap:x.t-x.g})).sort((a,b)=>a.gap-b.gap);if(!rows.length)return `I don't have a course below another numeric grade bracket right now.`;const x=rows[0];askRememberCourse(x.c);return `${x.c.name} is closest to its next bracket: ${x.gap.toFixed(2)} points away from ${x.t}%.`;}
-  if(/\b(pass|passing|am i okay)\b/.test(q)&&course){const g=overallGrade(course.id);if(g===null)return `I don't have enough scores to judge ${course.name} yet.`;return g>=72?`Based on the scores entered, ${course.name} is currently ${fmtPct(g)} — above the R range.`:`Based on the scores entered, ${course.name} is currently ${fmtPct(g)}, which falls in the R range in your saved scale.`;}
+  if(/\b(pass|passing|am i okay)\b/.test(q)&&course){const g=overallGrade(course.id);if(g===null)return `I don't have enough scores to judge ${course.name} yet.`;return Math.round(g)>=60?`Based on the scores entered, ${course.name} is currently ${fmtPct(g)} — above the R range.`:`Based on the scores entered, ${course.name} is currently ${fmtPct(g)}, which falls in the R range in your saved scale.`;}
   return course?askCourseStanding(course):askAllStandings();
 }
 

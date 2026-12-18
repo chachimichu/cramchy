@@ -202,7 +202,8 @@
   function gradeEquivalent(raw){
     const rounded=Math.round(Number(raw));
     if(rounded>=96)return '4.0';if(rounded>=90)return '3.5';if(rounded>=84)return '3.0';
-    if(rounded>=78)return '2.5';if(rounded>=72)return '2.0';return 'R';
+    if(rounded>=78)return '2.5';if(rounded>=72)return '2.0';
+    if(rounded>=66)return '1.5';if(rounded>=60)return '1.0';return 'R';
   }
   function termGwaData(){
     const state=appState(),term=currentTerm(state),year=state.profile?.academicYear||'2026–2027';
@@ -245,7 +246,7 @@
       return 'Term GWA uses final course grades and units for '+d.term+'. Add each course result as a grade equivalent, final raw percentage, or Midterms + Finals raw scores; then Cramchy calculates the weighted average.';
     }
     if(has(q,/\b(formula|calculate|computed|weighted average)\b/))return 'GWA formula: add every included course’s grade equivalent × units, then divide by total included units. Non-numeric marks such as R, INC, P, or F are not included in the numeric GWA calculation.';
-    if(has(q,/\b(raw|round|equivalent|grading system|4\.0|3\.5|3\.0|2\.5|2\.0)\b/))return 'Cramchy follows the NU zero-based scale used in this app: rounded 96–100 = 4.0, 90–95 = 3.5, 84–89 = 3.0, 78–83 = 2.5, 72–77 = 2.0, and below 72 = R. Raw percentages are rounded first, so 95.50 becomes 96.';
+    if(has(q,/\b(raw|round|equivalent|grading system|4\.0|3\.5|3\.0|2\.5|2\.0)\b/))return 'Cramchy follows the NU zero-based scale used in this app: rounded 96–100 = 4.0, 90–95 = 3.5, 84–89 = 3.0, 78–83 = 2.5, 72–77 = 2.0, 66–71 = 1.5, 60–65 = 1.0, and below 60 = R. Raw percentages are rounded first, so 95.50 becomes 96.';
     if(has(q,/\bdean'?s list|honors\b/))return 'In Cramchy’s current NU guide, a numeric GWA of 3.50 or higher is labeled Dean’s List — First Honors, while 3.25–3.49 is labeled Second Honors. Always verify official eligibility rules with NU because non-GWA requirements can also apply.';
     if(has(q,/\b(official|accurate|final)\b/))return 'Cramchy calculates from the data you enter. Gradebook values are estimates; your school portal or registrar remains the official source for final grades and honors eligibility.';
     return null;

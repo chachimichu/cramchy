@@ -9,7 +9,9 @@
     {grade:'3.5',rounded:90,cutoff:89.5},
     {grade:'3.0',rounded:84,cutoff:83.5},
     {grade:'2.5',rounded:78,cutoff:77.5},
-    {grade:'2.0',rounded:72,cutoff:71.5}
+    {grade:'2.0',rounded:72,cutoff:71.5},
+    {grade:'1.5',rounded:66,cutoff:65.5},
+    {grade:'1.0',rounded:60,cutoff:59.5}
   ];
 
   let suppressGwaObserver=false;
@@ -53,6 +55,8 @@
     if(p>=84) return '3.0';
     if(p>=78) return '2.5';
     if(p>=72) return '2.0';
+    if(p>=66) return '1.5';
+    if(p>=60) return '1.0';
     return 'R';
   }
   function conversionText(raw){

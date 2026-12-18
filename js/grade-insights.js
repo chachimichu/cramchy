@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
   const keys=['ww','pt','attendance','exam'];
-  function equivalent(value){if(value===null||!Number.isFinite(value))return null;const p=Math.round(value);return p>=96?'4.0':p>=90?'3.5':p>=84?'3.0':p>=78?'2.5':p>=72?'2.0':'R';}
+  function equivalent(value){if(value===null||!Number.isFinite(value))return null;const p=Math.round(value);return p>=96?'4.0':p>=90?'3.5':p>=84?'3.0':p>=78?'2.5':p>=72?'2.0':p>=66?'1.5':p>=60?'1.0':'R';}
   function period(entries,weights){
     const validWeights=keys.every(k=>Number.isFinite(Number(weights[k]))&&Number(weights[k])>=0&&Number(weights[k])<=100)&&Math.abs(keys.reduce((s,k)=>s+Number(weights[k]),0)-100)<.001;
     const categories=keys.map(key=>{

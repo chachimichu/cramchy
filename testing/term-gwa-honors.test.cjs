@@ -65,7 +65,7 @@ for(const entries of [[],[{grade:'P'}],[{grade:'INC'}]]){
 // Converted raw and midterm/finals grades feed the same shared eligibility rules.
 calc=calculate([{mode:'raw',finalRaw:95.5},{mode:'midfinal',midtermRaw:96,finalsRaw:96}]);
 assert.equal(calc.gwa,4);assert(calc.honorLabel.includes('First Honors'));
-calc=calculate([{mode:'raw',finalRaw:96},{mode:'raw',finalRaw:70}]);
+calc=calculate([{mode:'raw',finalRaw:96},{mode:'raw',finalRaw:59}]);
 assert(calc.blockers.some(item=>item.grade==='R'));assert.equal(calc.honorLabel,'');
 const courses=setup([{grade:'4.0'}]);
 const app=JSON.parse(values.get('strawberryMatchaMidtermsState_v1'));
