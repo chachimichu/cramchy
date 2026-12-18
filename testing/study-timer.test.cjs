@@ -48,13 +48,13 @@ function boot(){
     snapshot:()=>plain(vm.runInContext('timerState',ctx)),fail:()=>{failNext=true;},restore:()=>listeners['cramchy:backup-restored']()};
 }
 let app=boot();assert.equal(app.elements.get('timerDisplay').textContent,'25:00');
-assert(!app.plantEvents.some(event=>event[0]==='bloom'),'A fresh idle timer shows the flower uncolored until focus time passes');
+assert(!app.plantEvents.some(event=>event[0]==='bloom'),'A fresh idle timer starts as a seedling until focus time passes');
 assert.equal(app.elements.get('timerStartBtn').textContent,'start');
-assert.equal(+app.elements.get('timerRingProgress').attributes['stroke-dashoffset'],0);
+assert.equal(+app.elements.get('timerRingProgress').attributes['stroke-dashoffset'],100);
 const idleWrites=app.elements.get('timerStartBtn').textWrites;
 app.tick();app.tick();assert.equal(app.elements.get('timerStartBtn').textWrites,idleWrites,'Repeated idle updates must not rewrite the button');
 app.click('timerStartBtn');assert.equal(app.snapshot().running,true);assert(values.has(timer.KEY));
-assert(app.plantEvents.some(event=>event[0]==='reset'),'Starting a new focus session clears the petal colors');
+assert(app.plantEvents.some(event=>event[0]==='reset'),'Starting a new focus session starts the plant over as a seedling');
 assert.equal(app.elements.get('timerStartBtn').textContent,'resume');
 const runningWrites=app.elements.get('timerStartBtn').textWrites;
 app.tick();app.tick();assert.equal(app.elements.get('timerStartBtn').textWrites,runningWrites,'Countdown ticks must not rewrite the button');
@@ -62,12 +62,12 @@ const original=app.snapshot().session;
 assert.equal(original.subject,'course-psych');assert.equal(original.period,'midterms');
 assert.equal(app.elements.get('timerSubjectSelect').disabled,true);assert(app.presets.every(el=>el.disabled));
 clock.value+=62000;app.tick();assert.equal(app.elements.get('timerDisplay').textContent,'23:58');
-assert(Math.abs(+app.elements.get('timerRingProgress').attributes['stroke-dashoffset']-(62/1500*100))<1e-9);
+assert(Math.abs(+app.elements.get('timerRingProgress').attributes['stroke-dashoffset']-((1-62/1500)*100))<1e-9);
 assert.equal(+app.elements.get('timerDial').attributes['aria-valuenow'],1438);
 app=boot();assert.equal(app.elements.get('timerDisplay').textContent,'23:58');assert.equal(app.snapshot().session.id,original.id);
 app.click('timerPauseBtn');assert.equal(app.snapshot().remaining,1438);assert.equal(app.snapshot().running,false);
 clock.value+=300000;app=boot();assert.equal(app.elements.get('timerDisplay').textContent,'23:58');
-assert(Math.abs(+app.elements.get('timerRingProgress').attributes['stroke-dashoffset']-(62/1500*100))<1e-9);
+assert(Math.abs(+app.elements.get('timerRingProgress').attributes['stroke-dashoffset']-((1-62/1500)*100))<1e-9);
 app.click('timerStartBtn');assert.equal(app.snapshot().session.id,original.id);
 const deadline=app.snapshot().deadline;
 // Repeated or late callbacks use elapsed wall time, not the callback count.
@@ -79,7 +79,7 @@ app.presets[2].handlers.click();assert.equal(app.snapshot().session.subject,orig
 // Reload after the deadline records one completed session with its original context.
 clock.value=deadline+5000;app=boot();app.ctx.cloudLoading=true;app.tick();
 assert.equal(app.ctx.state.studyHistory.length,0);
-assert.equal(+app.elements.get('timerRingProgress').attributes['stroke-dashoffset'],100);
+assert.equal(+app.elements.get('timerRingProgress').attributes['stroke-dashoffset'],0);
 app.ctx.cloudLoading=false;app.tick();
 assert.equal(app.ctx.state.studyHistory.length,1);
 let record=app.ctx.state.studyHistory[0];assert.equal(record.subject,'course-psych');assert.equal(record.subjectName,'Psychology');
@@ -94,13 +94,13 @@ assert.equal(sanitized.studyHistory[0].sessionId,record.sessionId);
 assert.equal(sanitized.studyHistory[0].subjectName,'Psychology');
 // Reset discards a partial session and unlocks course/duration controls.
 app.click('timerStartBtn');clock.value+=30000;app.click('timerResetBtn');
-assert.deepEqual(app.plantEvents.slice(-3),[['reset'],['progress',0],['running',false]],'Resetting clears the petal colors back to an uncolored flower');
-assert.equal(+app.elements.get('timerRingProgress').attributes['stroke-dashoffset'],0);
+assert.deepEqual(app.plantEvents.slice(-3),[['reset'],['progress',0],['running',false]],'Resetting sends the plant back to a seedling');
+assert.equal(+app.elements.get('timerRingProgress').attributes['stroke-dashoffset'],100);
 assert.equal(app.snapshot().remaining,1500);assert.equal(app.snapshot().session,null);assert.equal(app.ctx.state.studyHistory.length,1);
 assert.equal(app.elements.get('timerSubjectSelect').disabled,false);
 app.presets[1].handlers.click();assert.equal(app.snapshot().presetMinutes,45);assert.equal(app.elements.get('timerDisplay').textContent,'45:00');
 assert.equal(+app.elements.get('timerDial').attributes['aria-valuemax'],2700);
-assert.equal(+app.elements.get('timerRingProgress').attributes['stroke-dashoffset'],0);
+assert.equal(+app.elements.get('timerRingProgress').attributes['stroke-dashoffset'],100);
 // A failed start leaves the timer idle. A failed completion stays recoverable.
 app.fail();app.click('timerStartBtn');assert.equal(app.snapshot().running,false);
 app.click('timerStartBtn');clock.value=app.snapshot().deadline;app.fail();app.tick();
