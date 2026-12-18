@@ -1079,7 +1079,8 @@ function mountStudyPlant(){
   const remaining=CramchyStudyTimer.remaining(timerState,Date.now());
   const totalSeconds=CramchyStudyTimer.phaseMinutes(timerState)*60;
   const onBreak=timerState.phase!=='focus';
-  if(studyPlantFinishedBeforeMount||onBreak||(timerState.phase==='focus'&&timerState.session&&remaining===0)){
+  const idle=!timerState.session;
+  if(studyPlantFinishedBeforeMount||onBreak||idle||remaining===0){
     studyPlantBloomed=true;
     studyPlantFinishedBeforeMount=false;
     studyPlant.bloom({silent:true});
@@ -1256,7 +1257,7 @@ document.getElementById('timerPauseBtn').addEventListener('click',()=>{
 });
 document.getElementById('timerResetBtn').addEventListener('click',()=>{
   if(!persistStudyTimer(CramchyStudyTimer.reset(timerState)))return;
-  if(studyPlant){studyPlant.reset();studyPlantBloomed=false;}
+  if(studyPlant){studyPlant.reset();studyPlant.bloom({silent:true});studyPlantBloomed=true;}
   clearInterval(timerIntervalId);timerIntervalId=null;renderTimerTab();
 });
 document.getElementById('timerSkipBreakBtn').addEventListener('click',()=>{

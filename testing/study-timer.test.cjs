@@ -48,7 +48,7 @@ function boot(){
     snapshot:()=>plain(vm.runInContext('timerState',ctx)),fail:()=>{failNext=true;},restore:()=>listeners['cramchy:backup-restored']()};
 }
 let app=boot();assert.equal(app.elements.get('timerDisplay').textContent,'25:00');
-assert(!app.plantEvents.some(event=>event[0]==='bloom'),'A fresh idle timer starts as a seedling until focus time passes');
+assert(app.plantEvents.some(event=>event[0]==='bloom'&&event[1]===true),'A fresh idle timer shows the fully grown flower');
 assert.equal(app.elements.get('timerStartBtn').textContent,'start');
 assert.equal(+app.elements.get('timerRingProgress').attributes['stroke-dashoffset'],100);
 const idleWrites=app.elements.get('timerStartBtn').textWrites;
@@ -94,7 +94,7 @@ assert.equal(sanitized.studyHistory[0].sessionId,record.sessionId);
 assert.equal(sanitized.studyHistory[0].subjectName,'Psychology');
 // Reset discards a partial session and unlocks course/duration controls.
 app.click('timerStartBtn');clock.value+=30000;app.click('timerResetBtn');
-assert.deepEqual(app.plantEvents.slice(-3),[['reset'],['progress',0],['running',false]],'Resetting sends the plant back to a seedling');
+assert.deepEqual(app.plantEvents.slice(-3),[['reset'],['bloom',true],['running',false]],'Resetting shows the fully grown flower again');
 assert.equal(+app.elements.get('timerRingProgress').attributes['stroke-dashoffset'],100);
 assert.equal(app.snapshot().remaining,1500);assert.equal(app.snapshot().session,null);assert.equal(app.ctx.state.studyHistory.length,1);
 assert.equal(app.elements.get('timerSubjectSelect').disabled,false);
