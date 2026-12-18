@@ -48,13 +48,13 @@ function boot(){
     snapshot:()=>plain(vm.runInContext('timerState',ctx)),fail:()=>{failNext=true;},restore:()=>listeners['cramchy:backup-restored']()};
 }
 let app=boot();assert.equal(app.elements.get('timerDisplay').textContent,'25:00');
-assert.deepEqual(app.plantEvents[0],['bloom',true],'A fresh idle timer starts with a fully grown flower, even without study history');
+assert(!app.plantEvents.some(event=>event[0]==='bloom'),'A fresh idle timer shows the flower uncolored until focus time passes');
 assert.equal(app.elements.get('timerStartBtn').textContent,'start');
 assert.equal(+app.elements.get('timerRingProgress').attributes['stroke-dashoffset'],0);
 const idleWrites=app.elements.get('timerStartBtn').textWrites;
 app.tick();app.tick();assert.equal(app.elements.get('timerStartBtn').textWrites,idleWrites,'Repeated idle updates must not rewrite the button');
 app.click('timerStartBtn');assert.equal(app.snapshot().running,true);assert(values.has(timer.KEY));
-assert(app.plantEvents.some(event=>event[0]==='reset'),'Starting a new focus session resets the flower to a seedling');
+assert(app.plantEvents.some(event=>event[0]==='reset'),'Starting a new focus session clears the petal colors');
 assert.equal(app.elements.get('timerStartBtn').textContent,'resume');
 const runningWrites=app.elements.get('timerStartBtn').textWrites;
 app.tick();app.tick();assert.equal(app.elements.get('timerStartBtn').textWrites,runningWrites,'Countdown ticks must not rewrite the button');
@@ -94,7 +94,7 @@ assert.equal(sanitized.studyHistory[0].sessionId,record.sessionId);
 assert.equal(sanitized.studyHistory[0].subjectName,'Psychology');
 // Reset discards a partial session and unlocks course/duration controls.
 app.click('timerStartBtn');clock.value+=30000;app.click('timerResetBtn');
-assert.deepEqual(app.plantEvents.slice(-2),[['bloom',true],['running',false]],'Resetting returns the idle timer to a fully grown flower');
+assert.deepEqual(app.plantEvents.slice(-3),[['reset'],['progress',0],['running',false]],'Resetting clears the petal colors back to an uncolored flower');
 assert.equal(+app.elements.get('timerRingProgress').attributes['stroke-dashoffset'],0);
 assert.equal(app.snapshot().remaining,1500);assert.equal(app.snapshot().session,null);assert.equal(app.ctx.state.studyHistory.length,1);
 assert.equal(app.elements.get('timerSubjectSelect').disabled,false);

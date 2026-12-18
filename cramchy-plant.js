@@ -1,5 +1,5 @@
 /*
- * CramchyPlant: the study plant that grows while the timer runs.
+ * CramchyPlant: the study flower whose five petals color in while the timer runs.
  * No dependencies. Colors come from your theme CSS variables (with fallbacks):
  * --accent, --accent-strong, --soft, --secondary, --line, --card
  *
@@ -19,15 +19,12 @@
     '.cp{display:block;width:100%;height:auto;overflow:visible;cursor:pointer;-webkit-tap-highlight-color:transparent}',
     '.cp .st{stroke:var(--line,#3d2420);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}',
     '.cp-sway,.cp-grow{transform-origin:50px 88px}',
-    '.cp-grow{transform:scale(calc(.35 + var(--g,0)*.65));transition:transform .8s cubic-bezier(.3,1.4,.5,1)}',
     '.cp.run .cp-sway{animation:cp-sway 3.4s ease-in-out infinite}',
     '@keyframes cp-sway{50%{transform:rotate(4deg)}}',
-    '.cp-leaf{transform-box:fill-box;transform-origin:0 50%;transform:scale(0);transition:transform .7s cubic-bezier(.3,1.8,.5,1)}',
-    '.cp-leaf.on{transform:scale(1)}',
-    '.cp-bud,.cp-flower{transform-box:fill-box;transform-origin:center;transform:scale(0)}',
-    '.cp-bud{transition:transform .5s cubic-bezier(.3,1.8,.5,1)}.cp-bud.on{transform:scale(1)}',
-    '.cp-flower{transition:transform .8s cubic-bezier(.3,1.9,.5,1) .15s}',
-    '.cp.done .cp-flower{transform:scale(1)}.cp.done .cp-bud{transform:scale(0)}',
+    '.cp-petal-fill{opacity:0;transition:opacity .6s ease}',
+    '.cp-flower{transform-box:fill-box;transform-origin:center}',
+    '.cp.done .cp-flower{animation:cp-pop .6s cubic-bezier(.3,1.9,.5,1)}',
+    '@keyframes cp-pop{40%{transform:scale(1.12)}}',
     '.cp-happy{display:none}.cp.done .cp-happy{display:inline}.cp.done .cp-eyes{display:none}',
     '.cp.wig{animation:cp-wig .6s}',
     '@keyframes cp-wig{30%{transform:rotate(-7deg)}60%{transform:rotate(6deg)}}',
@@ -40,17 +37,27 @@
       '<path class="st" d="' + LEAF + '" fill="var(--secondary,#b8d4b4)"/><path d="M3 0H27" stroke="var(--line,#3d2420)" stroke-width="1.6" stroke-linecap="round"/></g></g>';
   }
 
+  // Five petals evenly spaced around the center, starting at the top and going clockwise.
+  var PETALS = [-90, -18, 54, 126, 198].map(function (deg) {
+    var a = deg * Math.PI / 180;
+    return [(50 + 9.5 * Math.cos(a)).toFixed(2), (30 + 9.5 * Math.sin(a)).toFixed(2)];
+  });
+
+  function petal(c) {
+    var at = ' cx="' + c[0] + '" cy="' + c[1] + '" r="7"';
+    return '<g><circle' + at + ' fill="var(--card,#fffdfc)"/>' +
+      '<circle class="cp-petal-fill"' + at + ' fill="var(--accent,#f684b0)"/>' +
+      '<circle class="st"' + at + ' fill="none"/></g>';
+  }
+
   var SVG =
     '<svg class="cp" viewBox="0 0 100 130" role="img" aria-label="Study plant">' +
     '<ellipse cx="50" cy="127" rx="30" ry="3.5" fill="var(--soft,#ffd9e6)"/>' +
     '<g class="cp-sway"><g class="cp-grow">' +
     '<path class="st" d="M50 90C50 74 53 58 50 42" fill="none" stroke-width="3"/>' +
     leaf(50, 76, 150, 1) + leaf(50, 66, -28, 1) + leaf(50, 56, 200, 1) + leaf(50, 48, -55, .8) +
-    '<circle class="st cp-bud" cx="50" cy="40" r="4.5" fill="var(--accent,#f684b0)"/>' +
-    '<g class="cp-flower">' +
-    '<circle class="st" cx="50" cy="26" r="7" fill="var(--accent,#f684b0)"/><circle class="st" cx="60" cy="33" r="7" fill="var(--accent,#f684b0)"/>' +
-    '<circle class="st" cx="40" cy="33" r="7" fill="var(--accent,#f684b0)"/><circle class="st" cx="56" cy="20" r="7" fill="var(--accent,#f684b0)"/>' +
-    '<circle class="st" cx="44" cy="20" r="7" fill="var(--accent,#f684b0)"/><circle class="st" cx="50" cy="28" r="6" fill="var(--soft,#ffd9e6)"/></g>' +
+    '<g class="cp-flower">' + PETALS.map(petal).join('') +
+    '<circle class="st" cx="50" cy="30" r="5.5" fill="var(--soft,#ffd9e6)"/></g>' +
     '</g></g>' +
     '<rect class="st" x="23" y="84" width="54" height="13" rx="5" fill="var(--accent-strong,#d94b86)"/>' +
     '<path class="st" d="M28 97h44l-5 28H33Z" fill="var(--accent,#f684b0)"/>' +
@@ -87,13 +94,12 @@
     injectStyle();
     var holder = document.createElement('div'); holder.innerHTML = SVG;
     var svg = holder.firstChild; el.appendChild(svg);
-    var leaves = svg.querySelectorAll('.cp-leaf'), bud = svg.querySelector('.cp-bud'), AT = [.12, .3, .5, .7], p = 0;
+    var fills = svg.querySelectorAll('.cp-petal-fill'), p = 0;
     if (opts.decorative) { svg.removeAttribute('role'); svg.setAttribute('aria-hidden', 'true'); }
     function apply() {
-      svg.style.setProperty('--g', p);
-      for (var i = 0; i < leaves.length; i++) leaves[i].classList.toggle('on', p >= AT[i]);
-      bud.classList.toggle('on', p >= .88);
-      if (!opts.decorative) svg.setAttribute('aria-label', 'Study plant, ' + Math.round(p * 100) + '% grown');
+      // Petals color in one after another: each fills over its fifth of the session.
+      for (var i = 0; i < fills.length; i++) fills[i].style.opacity = Math.max(0, Math.min(1, p * fills.length - i));
+      if (!opts.decorative) svg.setAttribute('aria-label', 'Study flower, ' + Math.round(p * 100) + '% colored in');
     }
     function wig() { svg.classList.remove('wig'); void svg.getBoundingClientRect(); svg.classList.add('wig'); }
     svg.addEventListener('click', wig);
